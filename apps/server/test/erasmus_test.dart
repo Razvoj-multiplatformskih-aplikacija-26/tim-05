@@ -78,8 +78,14 @@ void main() {
     );
     final erasmus = RukovaociErasmusa(skladiste: PostgresErasmus(baza), sat: const SistemskiSat());
     server = RelicServer(() => IOAdapter.bind(InternetAddress.loopbackIPv4, port: 0));
-    await server.mountAndStart(napraviHandler(sesije, erasmus: erasmus, dozvoljenaPorekla: const []));
-    adresa = Uri.parse('http://localhost:${server.port}');
+    await server.mountAndStart(
+      napraviHandler(
+        sesije,
+        erasmus: erasmus,
+        kljucevi: KljuceviOperacija(baza, sat: const SistemskiSat()),
+        dozvoljenaPorekla: const [],
+      ),
+    );    adresa = Uri.parse('http://localhost:${server.port}');
   });
 
   setUp(() async {

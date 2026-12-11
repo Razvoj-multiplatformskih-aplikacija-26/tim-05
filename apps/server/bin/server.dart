@@ -19,7 +19,12 @@ Future<void> main() async {
   final erasmus = RukovaociErasmusa(skladiste: PostgresErasmus(baza), sat: const SistemskiSat());
   final server = RelicServer(() => IOAdapter.bind(InternetAddress(konfiguracija.host), port: konfiguracija.port));
   await server.mountAndStart(
-    napraviHandler(sesije, erasmus: erasmus, dozvoljenaPorekla: konfiguracija.dozvoljenaPorekla),
+    napraviHandler(
+      sesije,
+      erasmus: erasmus,
+      kljucevi: KljuceviOperacija(baza, sat: const SistemskiSat()),
+      dozvoljenaPorekla: konfiguracija.dozvoljenaPorekla,
+    ),
   );
   stdout.writeln('ErasmusGo server na http://${konfiguracija.host}:${konfiguracija.port}');
   await _signalZaKraj();
