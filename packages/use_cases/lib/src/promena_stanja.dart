@@ -15,6 +15,10 @@ Future<Rezultat<Prijava>> promeniPrijavu(
     final trenutna = await prijave.prijava(id);
     if (trenutna == null) return const Neuspeh(NijePronadjeno());
     switch (await promena(trenutna)) {
+      // Ista namera (npr. prijava je već povučena): nije sukob, vraća se
+      // stanje sa servera kao uspeh i ništa se ne upisuje ponovo.
+      case Neuspeh(greska: NedozvoljenPrelaz(:final iz, :final u)) when istaNamera(iz, u):
+        return Uspeh(trenutna);
       case Neuspeh(:final greska):
         return Neuspeh(greska);
       case Uspeh(:final vrednost):

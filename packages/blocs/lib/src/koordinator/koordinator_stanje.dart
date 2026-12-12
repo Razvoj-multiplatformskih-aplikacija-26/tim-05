@@ -86,6 +86,7 @@ final class KoordinatorUcitano extends KoordinatorStanje {
     this.osvezava = false,
     this.filteri = const FilteriPrijava(),
     this.obavestenje,
+    this.kvarVeze,
   });
 
   final PregledKoordinatora podaci;
@@ -102,6 +103,12 @@ final class KoordinatorUcitano extends KoordinatorStanje {
 
   final FilteriPrijava filteri;
   final KoordinatorObavestenje? obavestenje;
+
+  final Object? kvarVeze;
+
+  bool get naMrezi => kvarVeze == null;
+
+  DateTime get poslednjaVeza => podaci.sada;
 
   List<Prijava> get prijave => [
     for (final prijava in podaci.prijave)
@@ -146,6 +153,7 @@ final class KoordinatorUcitano extends KoordinatorStanje {
     bool? osvezava,
     FilteriPrijava? filteri,
     KoordinatorObavestenje? Function()? obavestenje,
+    Object? Function()? kvarVeze,
   }) => KoordinatorUcitano(
     podaci: podaci ?? this.podaci,
     akcije: akcije ?? this.akcije,
@@ -155,10 +163,11 @@ final class KoordinatorUcitano extends KoordinatorStanje {
     osvezava: osvezava ?? this.osvezava,
     filteri: filteri ?? this.filteri,
     obavestenje: obavestenje == null ? this.obavestenje : obavestenje(),
+    kvarVeze: kvarVeze == null ? this.kvarVeze : kvarVeze(),
   );
 
   @override
-  List<Object?> get props => [podaci, akcije, kursor, izabrana, uToku, osvezava, filteri, obavestenje];
+  List<Object?> get props => [podaci, akcije, kursor, izabrana, uToku, osvezava, filteri, obavestenje, kvarVeze];
 
   @override
   String toString() => [
@@ -168,6 +177,7 @@ final class KoordinatorUcitano extends KoordinatorStanje {
     if (osvezava) ', osvežava',
     if (filteri != const FilteriPrijava()) ', filter',
     if (obavestenje case final o?) ', ${o.runtimeType}',
+    if (kvarVeze != null) ', van mreže',
     ')',
   ].join();
 }
@@ -199,6 +209,15 @@ final class OdlukaOdbijena extends KoordinatorObavestenje {
 
   @override
   List<Object?> get props => [greska];
+}
+
+final class OsvezavanjeNeuspelo extends KoordinatorObavestenje {
+  const OsvezavanjeNeuspelo(this.uzrok);
+
+  final Object uzrok;
+
+  @override
+  List<Object?> get props => [uzrok];
 }
 
 final class OdlukaNeuspela extends KoordinatorObavestenje {

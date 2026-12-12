@@ -17,12 +17,13 @@ const koordinator = Korisnik(
 final poslata = Poslata(kada: DateTime(2026, 10, 21));
 final prihvacena = Prihvacena(odlucio: koordinator.id, kada: DateTime(2026, 10, 22));
 
-KoordinatorBloc napravi(TestBaza baza) => KoordinatorBloc(
+KoordinatorBloc napravi(TestBaza baza, {Duration? osveziNa}) => KoordinatorBloc(
   ucitajPregled: UcitajPregledKoordinatora(ponude: baza, prijave: baza, studenti: baza, sat: sat),
   prihvatiPrijavu: PrihvatiPrijavu(ponude: baza, prijave: baza, sat: sat),
   staviNaListuCekanja: StaviNaListuCekanja(ponude: baza, prijave: baza, sat: sat),
   odbijPrijavu: OdbijPrijavu(ponude: baza, prijave: baza, sat: sat),
   korisnik: koordinator,
+  osveziNa: osveziNa,
 );
 
 TestBaza dvePrijave() => TestBaza(
@@ -187,4 +188,92 @@ void main() {
       isA<KoordinatorUcitano>().having((s) => s.obavestenje, 'obaveštenje', isNull),
     ],
   );
+
+  group('oznaka veze (backoffice u pregledaču kaže kada nema veze)', () {
+    final bezVeze = dvePrijave();
+    blocTest<KoordinatorBloc, KoordinatorStanje>(
+      'osvežavanje bez veze ostavlja tabelu, beleži kvar i poruku; sledeće uspešno osvežavanje ga briše',
+      build: () => napravi(bezVeze),
+      act: (bloc) async {
+        bloc.add(const PrijaveZatrazene());
+        await sacekaj();
+        bezVeze.greskaSledecegZahteva = true;
+        bloc.add(const PrijaveOsvezene());
+        await sacekaj();
+        bloc.add(const ObavestenjeKoordinatoraProcitano());
+        bloc.add(const PrijaveOsvezene());
+      },
+      skip: 2,
+      expect: () => [
+        isA<KoordinatorUcitano>().having((s) => s.osvezava, 'osvežava', isTrue),
+        isA<KoordinatorUcitano>()
+            .having((s) => s.osvezava, 'osvežava', isFalse)
+            .having((s) => s.prijave, 'prijave', hasLength(2))
+            .having((s) => s.naMrezi, 'na mreži', isFalse)
+            .having((s) => s.kvarVeze, 'kvar', isA<GreskaRepozitorijuma>())
+            .having((s) => s.poslednjaVeza, 'poslednja veza', sat.sada())
+            .having((s) => s.obavestenje, 'obaveštenje', isA<OsvezavanjeNeuspelo>()),
+        isA<KoordinatorUcitano>().having((s) => s.obavestenje, 'obaveštenje', isNull),
+        isA<KoordinatorUcitano>().having((s) => s.osvezava, 'osvežava', isTrue),
+        isA<KoordinatorUcitano>()
+            .having((s) => s.naMrezi, 'na mreži', isTrue)
+            .having((s) => s.obavestenje, 'obaveštenje', const PodaciOsvezeni()),
+      ],
+    );
+
+    final prekid = dvePrijave();
+    blocTest<KoordinatorBloc, KoordinatorStanje>(
+      'odluka koja ne stigne do servera ostavlja tabelu i pali oznaku van mreže',
+      build: () => napravi(prekid),
+      act: (bloc) async {
+        bloc.add(const PrijaveZatrazene());
+        await sacekaj();
+        prekid.greskaSledecegZahteva = true;
+        bloc.add(const PrihvatanjeZatrazeno(IdPrijave('p-1')));
+      },
+      skip: 3,
+      expect: () => [
+        isA<KoordinatorUcitano>()
+            .having((s) => s.prijave, 'prijave', hasLength(2))
+            .having((s) => s.naMrezi, 'na mreži', isFalse)
+            .having((s) => s.obavestenje, 'obaveštenje', isA<OdlukaNeuspela>()),
+      ],
+    );
+
+    test('tajmer sam proverava vezu, bez poruke: kada veze nema oznaka se pali, kada se vrati gasi se', () async {
+      final baza = dvePrijave();
+      final bloc = napravi(baza, osveziNa: const Duration(milliseconds: 10))..add(const PrijaveZatrazene());
+      addTearDown(bloc.close);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(bloc.state, isA<KoordinatorUcitano>().having((s) => s.naMrezi, 'na mreži', isTrue));
+
+      baza.greskaSledecegZahteva = true;
+      final vanMreze = await bloc.stream.firstWhere((s) => s is KoordinatorUcitano && !s.naMrezi);
+      expect((vanMreze as KoordinatorUcitano).obavestenje, isNull);
+      expect(vanMreze.prijave, hasLength(2));
+
+      final opetNaMrezi = await bloc.stream.firstWhere((s) => s is KoordinatorUcitano && s.naMrezi && !s.osvezava);
+      expect((opetNaMrezi as KoordinatorUcitano).obavestenje, isNull);
+    });
+
+    test('kada prvo učitavanje ne uspe, tajmer pokušava ponovo i ekran se sam vraća', () async {
+      final baza = dvePrijave()..greskaSledecegZahteva = true;
+      final bloc = napravi(baza, osveziNa: const Duration(milliseconds: 10))..add(const PrijaveZatrazene());
+      addTearDown(bloc.close);
+
+      await bloc.stream.firstWhere((s) => s is KoordinatorGreska);
+      await bloc.stream.firstWhere((s) => s is KoordinatorUcitano);
+    });
+
+    test('bez osveziNa nema tajmera (testovi, lažni podaci)', () async {
+      final baza = dvePrijave();
+      final bloc = napravi(baza)..add(const PrijaveZatrazene());
+      addTearDown(bloc.close);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final posle = bloc.state;
+      baza.greskaSledecegZahteva = true;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(bloc.state, same(posle));
+    });
+  });
 }

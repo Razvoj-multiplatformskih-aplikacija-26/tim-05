@@ -148,3 +148,13 @@ bool dozvoljenPrelaz(StanjePrijave iz, StanjePrijave u) => switch ((iz, u)) {
   (Prihvacena(), Povucena()) => true,
   _ => false,
 };
+
+
+bool istaNamera(StanjePrijave trenutno, StanjePrijave trazeno) => switch ((trenutno, trazeno)) {
+  (Povucena(), Povucena()) => true,
+  (NaListiCekanja(), NaListiCekanja()) => true,
+  (Prihvacena(), Prihvacena()) => true,
+  (Odbijena(), Odbijena()) => true,
+  (Potvrdjena(), Potvrdjena()) => true,
+  _ => false,
+};

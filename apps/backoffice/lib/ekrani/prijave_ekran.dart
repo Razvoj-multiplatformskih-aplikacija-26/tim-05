@@ -215,6 +215,7 @@ class _PrijaveEkranState extends State<PrijaveEkran> {
       },
       OdlukaOdbijena(:final greska) => greska.poruka,
       OdlukaNeuspela(:final uzrok) => 'Odluka nije sačuvana. ${porukaKvara(uzrok)}',
+      OsvezavanjeNeuspelo(:final uzrok) => 'Osvežavanje nije uspelo. ${porukaKvara(uzrok)}',
       PodaciOsvezeni() => 'Podaci su osveženi.',
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(poruka)));
@@ -418,7 +419,12 @@ class _Sadrzaj extends StatelessWidget {
     final bloc = context.read<KoordinatorBloc>();
     return Column(
       children: [
-       
+        OznakaVeze(
+          kvar: stanje.kvarVeze,
+          poslednjaVeza: stanje.poslednjaVeza,
+          onPonovo: () => bloc.add(const PrijaveOsvezene()),
+        ),
+
         if (stanje.zauzet) const LinearProgressIndicator(minHeight: 3) else const SizedBox(height: 3),
         Expanded(
           child: LayoutBuilder(

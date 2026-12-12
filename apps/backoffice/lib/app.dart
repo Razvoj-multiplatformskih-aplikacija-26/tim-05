@@ -100,6 +100,7 @@ class _PrijavljenBackofficeState extends State<_PrijavljenBackoffice> {
         staviNaListuCekanja: zavisnosti.staviNaListuCekanja,
         odbijPrijavu: zavisnosti.odbijPrijavu,
         korisnik: widget.koordinator,
+        osveziNa: zavisnosti.osvezavanje,
       )..add(const PrijaveZatrazene()),
       child: _aplikacija(ruter: _ruter),
     );

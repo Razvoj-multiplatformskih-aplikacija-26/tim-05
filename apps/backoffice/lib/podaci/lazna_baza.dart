@@ -25,7 +25,7 @@ final class LaznaBaza implements PonudaRepository, PrijavaRepository, StudentRep
     await Future<void>.delayed(kasnjenje);
     if (neuspesniZahtevi > 0) {
       neuspesniZahtevi--;
-      throw const GreskaRepozitorijuma('Simuliran prekid veze');
+      throw const GreskaRepozitorijuma('Simuliran prekid veze', vrsta: VrstaKvara.nemaVeze);
     }
   }
 

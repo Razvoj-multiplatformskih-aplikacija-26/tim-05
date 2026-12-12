@@ -12,6 +12,10 @@ final class PrijaveOsvezene extends KoordinatorDogadjaj {
   const PrijaveOsvezene();
 }
 
+final class OsvezavanjePoTajmeru extends KoordinatorDogadjaj {
+  const OsvezavanjePoTajmeru();
+}
+
 final class FilteriPrijavaPromenjeni extends KoordinatorDogadjaj {
   const FilteriPrijavaPromenjeni(this.filteri);
 

@@ -127,6 +127,10 @@ void main() {
     await smiri(tester);
 
     expect(find.text(NedozvoljenPrelaz(iz: odbijena, u: odbijena).poruka), findsOneWidget);
+    expect(
+      find.text('Promena nije moguća: prijava je u međuvremenu odbijena. Razlog: Odlučeno u drugom prozoru.'),
+      findsOneWidget,
+    );
     expect((bloc.state as KoordinatorUcitano).izabranaPrijava?.stanje, odbijena);
     expect(find.text('Prihvati'), findsNothing);
   });

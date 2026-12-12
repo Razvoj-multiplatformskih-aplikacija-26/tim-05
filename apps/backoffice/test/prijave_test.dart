@@ -189,7 +189,7 @@ void main() {
     expect(find.byType(PrikazUcitavanja), findsOneWidget);
 
     await smiri(tester);
-    expect(find.text(PrikazGreske.naslov), findsOneWidget);
+    expect(find.text(porukaNemaVeze), findsOneWidget);
 
     await tester.tap(find.text('Pokušaj ponovo'));
     await smiri(tester);
@@ -202,4 +202,44 @@ void main() {
 
     expect(find.text('Na ponude vašeg univerziteta još nije stigla nijedna prijava.'), findsOneWidget);
   });
+
+  testWidgets('oznaka veze: na mreži pokazuje vreme osvežavanja', (tester) async {
+    postaviProzor(tester, sirina: 1440);
+    await otvoriBackoffice(tester);
+
+    expect(find.text('Na mreži · osveženo 12:00'), findsOneWidget);
+  });
+
+  testWidgets('bez veze tabela ostaje, oznaka kaže od kada su podaci, a „Pokušaj ponovo" vraća vezu', (tester) async {
+    postaviProzor(tester, sirina: 1440);
+    final zavisnosti = lazneZavisnosti();
+    await otvoriBackoffice(tester, zavisnosti: zavisnosti);
+
+    zavisnosti.laznaBaza!.neuspesniZahtevi = 1;
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await smiri(tester);
+
+    expect(find.byType(TabelaPrijava), findsOneWidget);
+    expect(find.text('Nema veze sa serverom. Prikazani su podaci od 12:00.'), findsOneWidget);
+    expect(find.text('Osvežavanje nije uspelo. Nema veze sa serverom.'), findsOneWidget);
+
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await smiri(tester);
+    expect(find.text('Na mreži · osveženo 12:00'), findsOneWidget);
+    expect(find.text('Nema veze sa serverom. Prikazani su podaci od 12:00.'), findsNothing);
+  });
+
+  testWidgets('uzak prozor (pregledač na telefonu) takođe pokazuje oznaku veze', (tester) async {
+    postaviProzor(tester, sirina: 600);
+    final zavisnosti = lazneZavisnosti();
+    await otvoriBackoffice(tester, zavisnosti: zavisnosti);
+
+    zavisnosti.laznaBaza!.neuspesniZahtevi = 1;
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await smiri(tester);
+
+    expect(find.byType(ListaPrijava), findsOneWidget);
+    expect(find.text('Nema veze sa serverom. Prikazani su podaci od 12:00.'), findsOneWidget);
+  });
+
 }

@@ -4,6 +4,11 @@ String formatDatum(DateTime datum) => '${datum.day}. ${datum.month}. ${datum.yea
 
 String formatKratakDatum(DateTime datum) => '${datum.day}. ${datum.month}.';
 
+String formatVreme(DateTime vreme) {
+  final lokalno = vreme.toLocal();
+  return '${lokalno.hour.toString().padLeft(2, '0')}:${lokalno.minute.toString().padLeft(2, '0')}';
+}
+
 String formatProsek(double prosek) => prosek.toStringAsFixed(2).replaceAll('.', ',');
 
 String velikoPrvo(String tekst) => tekst.isEmpty ? tekst : tekst[0].toUpperCase() + tekst.substring(1);

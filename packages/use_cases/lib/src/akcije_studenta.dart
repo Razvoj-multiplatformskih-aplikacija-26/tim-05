@@ -99,6 +99,15 @@ final class PotvrdiMesto {
   final Sat sat;
 
   Future<Rezultat<List<Prijava>>> call({required Korisnik ko, required IdPrijave id}) async {
+    final ishod = await _potvrdi(ko: ko, id: id);
+    if (ishod case Neuspeh(greska: NedozvoljenPrelaz(:final iz, :final u)) when istaNamera(iz, u)) {
+      final trenutna = await prijave.prijava(id);
+      if (trenutna != null) return Uspeh([trenutna]);
+    }
+    return ishod;
+  }
+
+  Future<Rezultat<List<Prijava>>> _potvrdi({required Korisnik ko, required IdPrijave id}) async {
     final prijava = await prijave.prijava(id);
     if (prijava == null) return const Neuspeh(NijePronadjeno());
     final svePonude = await ponude.ponude();

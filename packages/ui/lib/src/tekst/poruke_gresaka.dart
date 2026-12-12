@@ -19,7 +19,10 @@ extension PorukaGreske on GreskaDomena {
     NemaSlobodnihMesta() => 'Sva mesta u ovoj ponudi su popunjena.',
     NemaPravo() => 'Nemate pravo na ovu radnju.',
     NijePronadjeno() => 'Traženi podatak nije pronađen.',
-    NedozvoljenPrelaz() => 'Ova promena nije moguća u trenutnom stanju prijave.',
+    NedozvoljenPrelaz(:final iz) => switch (iz) {
+      Odbijena(:final razlog) => 'Promena nije moguća: prijava je u međuvremenu odbijena. Razlog: $razlog',
+      _ => 'Promena nije moguća: prijava je u međuvremenu promenjena i sada je „${nazivStanja(iz)}".',
+    },
     IzmenaNijeMoguca() => 'Prijava se više ne može menjati jer je koordinator već odlučio.',
     VecPotvrdjenoMesto() => 'Već imate potvrđeno mesto za ovaj semestar.',
     BrisanjeNijeMoguce() => 'Može se obrisati samo odbijena ili povučena prijava.',
