@@ -65,5 +65,48 @@ void main() {
       expect(Prihvacena(odlucio: koordinatorMilano.id, kada: sada).mozeSeObrisati, isFalse);
       expect(Potvrdjena(kada: sada).mozeSeObrisati, isFalse);
     });
+
+    test('ista namera: ciljno stanje je već postignuto (5 parova od 49)', () {
+     final stanja = <StanjePrijave>[
+        const UPripremi(),
+        Poslata(kada: sada),
+        NaListiCekanja(odlucio: koordinatorMilano.id, kada: sada),
+        Prihvacena(odlucio: koordinatorMilano.id, kada: sada),
+        Odbijena(odlucio: koordinatorMilano.id, kada: sada, razlog: 'test'),
+        Potvrdjena(kada: sada),
+        Povucena(kada: sada),
+      ];
+
+      final iste = <(Type, Type)>[
+        for (final trenutno in stanja)
+          for (final trazeno in stanja)
+            if (istaNamera(trenutno, trazeno)) (trenutno.runtimeType, trazeno.runtimeType),
+      ];
+
+      expect(iste, [
+        (NaListiCekanja, NaListiCekanja),
+        (Prihvacena, Prihvacena),
+        (Odbijena, Odbijena),
+        (Potvrdjena, Potvrdjena),
+        (Povucena, Povucena),
+      ]);
+    });
+
+    test('ista namera nikad nije dozvoljen prelaz (zato ne menja podatke)', () {
+      final stanja = <StanjePrijave>[
+        const UPripremi(),
+        Poslata(kada: sada),
+        NaListiCekanja(odlucio: koordinatorMilano.id, kada: sada),
+        Prihvacena(odlucio: koordinatorMilano.id, kada: sada),
+        Odbijena(odlucio: koordinatorMilano.id, kada: sada, razlog: 'test'),
+        Potvrdjena(kada: sada),
+        Povucena(kada: sada),
+      ];
+      for (final trenutno in stanja) {
+        for (final trazeno in stanja) {
+          if (istaNamera(trenutno, trazeno)) expect(dozvoljenPrelaz(trenutno, trazeno), isFalse);
+        }
+      }
+    });
   });
 }

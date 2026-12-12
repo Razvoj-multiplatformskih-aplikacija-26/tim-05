@@ -71,6 +71,7 @@ void main() {
       napraviHandler(
         sesije,
         erasmus: RukovaociErasmusa(skladiste: PostgresErasmus(baza), sat: const SistemskiSat()),
+        kljucevi: KljuceviOperacija(baza, sat: const SistemskiSat()),
         dozvoljenaPorekla: const [dozvoljenoPoreklo],
       ),
     );    adresa = Uri.parse('http://localhost:${server.port}');

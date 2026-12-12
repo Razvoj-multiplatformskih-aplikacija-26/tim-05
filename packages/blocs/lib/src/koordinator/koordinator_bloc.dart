@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:domain/domain.dart';
 import 'package:domain/domain.dart' as domen;
@@ -14,6 +16,7 @@ final class KoordinatorBloc extends Bloc<KoordinatorDogadjaj, KoordinatorStanje>
     required this.staviNaListuCekanja,
     required this.odbijPrijavu,
     required this.korisnik,
+    this.osveziNa,
   }) : super(const KoordinatorUcitavanje()) {
     on<PrijaveZatrazene>((dogadjaj, emit) async {
       emit(const KoordinatorUcitavanje());
@@ -28,6 +31,17 @@ final class KoordinatorBloc extends Bloc<KoordinatorDogadjaj, KoordinatorStanje>
       if (trenutno.zauzet) return;
       emit(trenutno.copyWith(osvezava: true, obavestenje: () => null));
       await _ucitaj(emit, obavestenje: const PodaciOsvezeni());
+    });
+    on<OsvezavanjePoTajmeru>((dogadjaj, emit) async {
+      final trenutno = state;
+      if (trenutno is KoordinatorUcitavanje) return;
+      if (trenutno is! KoordinatorUcitano) {
+        await _ucitaj(emit, tiho: true);
+        return;
+      }
+      if (trenutno.zauzet) return;
+      emit(trenutno.copyWith(osvezava: true));
+      await _ucitaj(emit, tiho: true);
     });
     on<FilteriPrijavaPromenjeni>((dogadjaj, emit) {
       final trenutno = state;
@@ -83,6 +97,9 @@ final class KoordinatorBloc extends Bloc<KoordinatorDogadjaj, KoordinatorStanje>
         emit(trenutno.copyWith(obavestenje: () => null));
       }
     });
+    if (osveziNa case final period?) {
+      _tajmer = Timer.periodic(period, (_) => add(const OsvezavanjePoTajmeru()));
+    }
   }
 
   final UcitajPregledKoordinatora ucitajPregled;
@@ -92,7 +109,21 @@ final class KoordinatorBloc extends Bloc<KoordinatorDogadjaj, KoordinatorStanje>
 
   final Korisnik korisnik;
 
-  Future<void> _ucitaj(Emitter<KoordinatorStanje> emit, {KoordinatorObavestenje? obavestenje}) async {
+  final Duration? osveziNa;
+
+  Timer? _tajmer;
+
+  @override
+  Future<void> close() {
+    _tajmer?.cancel();
+    return super.close();
+  }
+
+  Future<void> _ucitaj(
+    Emitter<KoordinatorStanje> emit, {
+    KoordinatorObavestenje? obavestenje,
+    bool tiho = false,
+  }) async {
     try {
       final podaci = await ucitajPregled(korisnik);
       final pre = switch (state) {
@@ -117,6 +148,23 @@ final class KoordinatorBloc extends Bloc<KoordinatorDogadjaj, KoordinatorStanje>
         ),
       );
     } on Exception catch (uzrok) {
+      // Podaci koji su već na ekranu ostaju; menja se samo oznaka veze.
+      if (state case final KoordinatorUcitano pre) {
+        emit(
+          pre.copyWith(
+            osvezava: false,
+            uToku: () => null,
+            kvarVeze: () => uzrok,
+            obavestenje: tiho
+                ? null
+                : () => switch (obavestenje) {
+                    OdlukaSacuvana() || OdlukaOdbijena() => obavestenje,
+                    _ => OsvezavanjeNeuspelo(uzrok),
+                  },
+          ),
+        );
+        return;
+      }
       emit(KoordinatorGreska(uzrok));
     }
   }
@@ -143,7 +191,13 @@ final class KoordinatorBloc extends Bloc<KoordinatorDogadjaj, KoordinatorStanje>
 
   void _zavrsi(Emitter<KoordinatorStanje> emit, KoordinatorObavestenje obavestenje) {
     if (state case final KoordinatorUcitano trenutno) {
-      emit(trenutno.copyWith(uToku: () => null, obavestenje: () => obavestenje));
+      emit(
+        trenutno.copyWith(
+          uToku: () => null,
+          obavestenje: () => obavestenje,
+          kvarVeze: obavestenje is OdlukaNeuspela ? () => obavestenje.uzrok : null,
+        ),
+      );
     }
   }
 

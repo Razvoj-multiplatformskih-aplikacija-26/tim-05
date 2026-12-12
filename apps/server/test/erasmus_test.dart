@@ -78,8 +78,14 @@ void main() {
     );
     final erasmus = RukovaociErasmusa(skladiste: PostgresErasmus(baza), sat: const SistemskiSat());
     server = RelicServer(() => IOAdapter.bind(InternetAddress.loopbackIPv4, port: 0));
-    await server.mountAndStart(napraviHandler(sesije, erasmus: erasmus, dozvoljenaPorekla: const []));
-    adresa = Uri.parse('http://localhost:${server.port}');
+    await server.mountAndStart(
+      napraviHandler(
+        sesije,
+        erasmus: erasmus,
+        kljucevi: KljuceviOperacija(baza, sat: const SistemskiSat()),
+        dozvoljenaPorekla: const [],
+      ),
+    );    adresa = Uri.parse('http://localhost:${server.port}');
   });
 
   setUp(() async {
@@ -260,7 +266,7 @@ void main() {
       );
     });
 
-    test('ista prijava prihvaćena dva puta istovremeno: jednom 200, drugi put 409 invalid-transition', () async {
+      test('ista prijava prihvaćena dva puta istovremeno: ista namera, oba 200, mesto zauzeto jednom', () async {
       final koordinator1 = await tokenZa('koordinator1');
 
       final odgovori = await Future.wait([
@@ -268,8 +274,8 @@ void main() {
         post(koordinator1, ApiPutanje.prihvatanje('p-11')),
       ]);
 
-      expect(odgovori.map((o) => o.statusCode), unorderedEquals([200, 409]));
-      expect(kodIz(odgovori.firstWhere((o) => o.statusCode == 409)), KodoviGresaka.nedozvoljenPrelaz);
+      expect(odgovori.map((o) => o.statusCode), [200, 200]);
+      expect(objekat(odgovori.last)['status'], objekat(odgovori.first)['status']);
       expect(await jednaVrednost("SELECT zauzeta_mesta FROM ponude WHERE id = 'po-1'"), 3);
     });
 
@@ -319,6 +325,85 @@ void main() {
 
       expect(odgovor.statusCode, 200);
       expect(await jednaVrednost("SELECT zauzeta_mesta FROM ponude WHERE id = 'po-1'"), 1);
+    });
+  });
+
+  group('pravilo sukoba (docs/pravilo_sukoba.md): važi izmena koja prva stigne, ista namera nije sukob', () {
+    Map<String, Object?> stanje(http.Response odgovor) => objekat(odgovor)['status']! as Map<String, Object?>;
+
+    test('sukob: koordinator odbije, pa stigne povlačenje sa telefona: 409 sa stanjem i razlogom sa servera', () async {
+      final koordinator1 = await tokenZa('koordinator1');
+      final student2 = await tokenZa('student2');
+
+      final odbijanje = await post(
+        koordinator1,
+        ApiPutanje.odbijanje('p-11'),
+        const OdbijanjeDto(razlog: 'Prednost su imali studenti sa višim prosekom.').toJson(),
+      );
+      final povlacenje = await post(student2, ApiPutanje.povlacenje('p-11'));
+
+      expect(odbijanje.statusCode, 200);
+      expect(povlacenje.statusCode, 409);
+      expect(kodIz(povlacenje), KodoviGresaka.nedozvoljenPrelaz);
+      final sa = objekat(povlacenje)['from']! as Map<String, Object?>;
+      expect(sa['kind'], 'rejected');
+      expect(sa['by'], 'k-polimi');
+      expect(sa['reason'], startsWith('Prednost'));
+      expect((objekat(povlacenje)['to']! as Map<String, Object?>)['kind'], 'withdrawn');
+      expect(await jednaVrednost("SELECT stanje FROM prijave WHERE id = 'p-11'"), 'odbijena');
+    });
+
+    test('sukob u drugom redosledu: student povuče, pa koordinator prihvati: prihvatanje se odbija', () async {
+      final povlacenje = await post(await tokenZa('student2'), ApiPutanje.povlacenje('p-11'));
+      final prihvatanje = await post(await tokenZa('koordinator1'), ApiPutanje.prihvatanje('p-11'));
+
+      expect([povlacenje.statusCode, prihvatanje.statusCode], [200, 409]);
+      expect((objekat(prihvatanje)['from']! as Map<String, Object?>)['kind'], 'withdrawn');
+      expect(await jednaVrednost("SELECT zauzeta_mesta FROM ponude WHERE id = 'po-1'"), 2);
+    });
+
+    test('prihvatanje, pa povlačenje: prelaz je i dalje dozvoljen, prolaze oba i mesto se oslobađa', () async {
+      final prihvatanje = await post(await tokenZa('koordinator1'), ApiPutanje.prihvatanje('p-11'));
+      final povlacenje = await post(await tokenZa('student2'), ApiPutanje.povlacenje('p-11'));
+
+      expect([prihvatanje.statusCode, povlacenje.statusCode], [200, 200]);
+      expect(stanje(povlacenje)['kind'], 'withdrawn');
+      expect(await jednaVrednost("SELECT zauzeta_mesta FROM ponude WHERE id = 'po-1'"), 2);
+    });
+
+    test('ista namera: povlačenje sa dva uređaja (dva različita ključa): oba 200, isto stanje, jedan upis', () async {
+      final telefon = await tokenZa('student2');
+      final tablet = await tokenZa('student2');
+
+      final prvo = await http.post(
+        putanja(ApiPutanje.povlacenje('p-11')),
+        headers: {...kao(telefon), ApiZaglavlja.kljucOperacije: 'telefon-1'},
+      );
+      final drugo = await http.post(
+        putanja(ApiPutanje.povlacenje('p-11')),
+        headers: {...kao(tablet), ApiZaglavlja.kljucOperacije: 'tablet-1'},
+      );
+
+      expect([prvo.statusCode, drugo.statusCode], [200, 200]);
+      expect(drugo.headers[ApiZaglavlja.ponovljenOdgovor.toLowerCase()], isNull);
+      expect(stanje(drugo), stanje(prvo));
+      expect(stanje(drugo)['kind'], 'withdrawn');
+    });
+
+    test('ista namera: dva koordinatora odbiju istu prijavu: oba 200, važi razlog prvog', () async {
+      final prvi = await tokenZa('koordinator1');
+      final drugi = await tokenZa('koordinator1');
+
+      final prvo = await post(prvi, ApiPutanje.odbijanje('p-11'), const OdbijanjeDto(razlog: 'Prvi razlog.').toJson());
+      final drugo = await post(
+        drugi,
+        ApiPutanje.odbijanje('p-11'),
+        const OdbijanjeDto(razlog: 'Drugi razlog.').toJson(),
+      );
+
+      expect([prvo.statusCode, drugo.statusCode], [200, 200]);
+      expect(stanje(drugo)['reason'], 'Prvi razlog.');
+      expect(await jednaVrednost("SELECT razlog FROM prijave WHERE id = 'p-11'"), 'Prvi razlog.');
     });
   });
 

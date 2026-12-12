@@ -15,6 +15,7 @@ final class ZavisnostiBackoffice {
     required SesijaRepository sesije,
     this.laznaBaza,
     this.lazneSesije,
+    this.osvezavanje,
   }) : ucitajPregled = UcitajPregledKoordinatora(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
        prihvatiPrijavu = PrihvatiPrijavu(ponude: ponude, prijave: prijave, sat: sat),
        staviNaListuCekanja = StaviNaListuCekanja(ponude: ponude, prijave: prijave, sat: sat),
@@ -36,6 +37,7 @@ final class ZavisnostiBackoffice {
       prijave: HttpPrijavaRepository(api),
       studenti: HttpStudentRepository(api),
       sesije: HttpSesijaRepository(api),
+      osvezavanje: const Duration(seconds: 30),
     );
   }
 
@@ -72,4 +74,6 @@ final class ZavisnostiBackoffice {
 
   final LaznaBaza? laznaBaza;
   final LazneSesije? lazneSesije;
+
+  final Duration? osvezavanje;
 }

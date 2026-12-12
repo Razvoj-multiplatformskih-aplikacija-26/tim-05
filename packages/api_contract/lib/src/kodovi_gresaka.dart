@@ -9,6 +9,10 @@ abstract final class KodoviGresaka {
   static const sesijaIstekla = 'session-expired';
   static const potrebnaPrijava = 'sign-in-required';
 
+  // Ključ operacije (Idempotency-Key)
+  static const kljucZaDrugiZahtev = 'idempotency-key-reused';
+  static const kljucUObradi = 'idempotency-key-in-use';
+
   // Greske domena
   static const pismoPrazno = 'letter-empty';
   static const pismoPredugacko = 'letter-too-long';
