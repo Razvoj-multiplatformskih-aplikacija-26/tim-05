@@ -1,9 +1,12 @@
 import 'package:api_client/api_client.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 import 'package:use_cases/use_cases.dart';
 
 import 'podaci/lazna_baza.dart';
 import 'podaci/lazne_sesije.dart';
 import 'podaci/lazni_podaci.dart';
+import 'podaci/lokalno/lokalna_baza.dart';
+import 'podaci/lokalno/lokalni_izvor_pregleda.dart';
 import 'podaci/prazna_baza.dart';
 
 final class ZavisnostiAplikacije {
@@ -40,12 +43,20 @@ final class ZavisnostiAplikacije {
     Sat sat = const SistemskiSat(),
   }) {
     final api = ApiKlijent(adresa: adresa, tokeni: tokeni);
+    final ponude = HttpPonudaRepository(api);
+    final prijave = HttpPrijavaRepository(api);
+    final studenti = HttpStudentRepository(api);
     return ZavisnostiAplikacije(
       sat: sat,
-      ponude: HttpPonudaRepository(api),
-      prijave: HttpPrijavaRepository(api),
-      studenti: HttpStudentRepository(api),
+      ponude: ponude,
+      prijave: prijave,
+      studenti: studenti,
       sesije: HttpSesijaRepository(api),
+      izvor: LokalniIzvorPregleda(
+        baza: LokalnaBaza(driftDatabase(name: 'erasmusgo')),
+        ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+        sat: sat,
+      ),
       osvezavanje: const Duration(seconds: 30),
     );
   }

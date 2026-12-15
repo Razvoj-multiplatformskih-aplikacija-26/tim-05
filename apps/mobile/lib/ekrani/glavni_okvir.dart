@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui/ui.dart';
 
+import '../widgeti/traka_veze.dart';
+
 class GlavniOkvir extends StatelessWidget {
   const GlavniOkvir({super.key, required this.okvir});
 
@@ -18,29 +20,35 @@ class GlavniOkvir extends StatelessWidget {
           color: Boje.bela,
           border: Border(top: BorderSide(color: Boje.ivica)),
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 68,
-            child: Row(
-              children: [
-                _Tab(
-                  ikona: Icons.home_outlined,
-                  izabranaIkona: Icons.home,
-                  naziv: 'Početna',
-                  izabran: okvir.currentIndex == 0,
-                  onTap: () => _idi(0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const TrakaVeze(),
+            SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 68,
+                child: Row(
+                  children: [
+                    _Tab(
+                      ikona: Icons.home_outlined,
+                      izabranaIkona: Icons.home,
+                      naziv: 'Početna',
+                      izabran: okvir.currentIndex == 0,
+                      onTap: () => _idi(0),
+                    ),
+                    _Tab(
+                      ikona: Icons.person_outline,
+                      izabranaIkona: Icons.person,
+                      naziv: 'Profil',
+                      izabran: okvir.currentIndex == 1,
+                      onTap: () => _idi(1),
+                    ),
+                  ],
                 ),
-                _Tab(
-                  ikona: Icons.person_outline,
-                  izabranaIkona: Icons.person,
-                  naziv: 'Profil',
-                  izabran: okvir.currentIndex == 1,
-                  onTap: () => _idi(1),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

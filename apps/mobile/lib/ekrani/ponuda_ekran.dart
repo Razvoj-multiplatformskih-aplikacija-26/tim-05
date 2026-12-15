@@ -11,6 +11,7 @@ import '../widgeti/lista_uslova.dart';
 import '../widgeti/nije_pronadjeno.dart';
 import '../widgeti/zaglavlje.dart';
 import 'prijavljivanje_ekran.dart';
+import '../widgeti/traka_veze.dart';
 
 class PonudaEkran extends StatelessWidget {
   const PonudaEkran({super.key, required this.idPonude});
@@ -253,6 +254,7 @@ class _Ponuda extends StatelessWidget {
                 onPressed: uslovi.ispunjeni ? () => _otvori(context, 'prijava') : null,
               ),
             },
+        bottomNavigationBar: const TrakaVeze(),
     );
   }
 }
