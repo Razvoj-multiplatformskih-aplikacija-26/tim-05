@@ -18,7 +18,8 @@ void main() {
         providers: [
           BlocProvider(
             create: (_) => PonudeBloc(
-              ucitajPregled: zavisnosti.ucitajPregled,
+              pratiPregled: zavisnosti.pratiPregled,
+              osveziPregled: zavisnosti.osveziPregled,
               promeniSacuvanu: zavisnosti.promeniSacuvanu,
               korisnik: pocetniKorisnik,
             )..add(const PonudeZatrazene()),

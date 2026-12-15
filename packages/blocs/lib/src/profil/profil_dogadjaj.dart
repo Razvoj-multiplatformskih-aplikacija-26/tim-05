@@ -59,3 +59,18 @@ final class PrikazProfilaPromenjen extends ProfilDogadjaj {
 final class ObavestenjeProfilaProcitano extends ProfilDogadjaj {
   const ObavestenjeProfilaProcitano();
 }
+
+
+final class OdbijanjePotvrdjeno extends ProfilDogadjaj {
+  const OdbijanjePotvrdjeno(this.kljuc);
+
+  final String kljuc;
+}
+
+final class _SnimakProfilaStigao extends ProfilDogadjaj {
+  const _SnimakProfilaStigao(this.ko, this.snimak);
+
+  final Korisnik ko;
+  final SnimakPregleda? snimak;
+}
+

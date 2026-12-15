@@ -46,3 +46,5 @@ Prijava prijava({String id = 'p-1', String idPonude = 'po-1', StanjePrijave stan
 );
 
 UcitajPregled ucitajPregled(TestBaza baza) => UcitajPregled(ponude: baza, prijave: baza, studenti: baza, sat: sat);
+
+IzvorPregleda izvorNad(TestBaza baza) => NaMreziIzvorPregleda(ucitajPregled: ucitajPregled(baza));

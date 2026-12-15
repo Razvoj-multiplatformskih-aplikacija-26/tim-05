@@ -1,10 +1,14 @@
 export 'src/akcije_studenta.dart';
 export 'src/greska_repozitorijuma.dart';
+export 'src/na_mrezi_izvor_pregleda.dart';
+export 'src/ports/izvor_pregleda.dart';
 export 'src/ports/ponuda_repository.dart';
 export 'src/ports/prijava_repository.dart';
 export 'src/ports/sesija_repository.dart';
+export 'src/ports/slanje_operacija.dart';
 export 'src/ports/student_repository.dart';
 export 'src/pregled_podataka.dart';
+export 'src/pregled_uz_izvor.dart';
 export 'src/promena_stanja.dart';
 export 'src/sat.dart';
 export 'src/sesije.dart';

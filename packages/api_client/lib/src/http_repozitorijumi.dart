@@ -29,7 +29,7 @@ final class HttpPonudaRepository implements PonudaRepository {
   );
 }
 
-final class HttpPrijavaRepository implements PrijavaRepository {
+final class HttpPrijavaRepository implements PrijavaRepository, SlanjeOperacija {
   const HttpPrijavaRepository(this._api);
 
   final ApiKlijent _api;
@@ -80,6 +80,33 @@ final class HttpPrijavaRepository implements PrijavaRepository {
     }
     prihvaceno(odgovor, (_) {});
   }
+
+    @override
+  Future<Rezultat<Prijava>> posalji(OperacijaPrijave operacija, {required String kljuc}) async {
+    final zaglavlja = {ApiZaglavlja.kljucOperacije: kljuc};
+    final odgovor = await switch (operacija) {
+      PovlacenjePrijave(:final idPrijave) => _api.post(ApiPutanje.povlacenje(idPrijave.vrednost), zaglavlja: zaglavlja),
+      NoviNacrt(:final idPonude, :final pismo, :final napomena) => _api.post(
+        ApiPutanje.prijave,
+        telo: NovaPrijavaDto(idPonude: idPonude.vrednost, motivacionoPismo: pismo.tekst, napomena: napomena).toJson(),
+        zaglavlja: zaglavlja,
+      ),
+      IzmenaNacrta(:final idPrijave, :final pismo, :final napomena) => _api.post(
+        ApiPutanje.izmena(idPrijave.vrednost),
+        telo: IzmenaPrijaveDto(motivacionoPismo: pismo.tekst, napomena: napomena).toJson(),
+        zaglavlja: zaglavlja,
+      ),
+    };
+    if (odgovor case ApiPrihvacen(ponovljen: true, :final json)) {
+      try {
+        if (await prijava(_prijava(json).id) case final sada?) return Uspeh(sada);
+      } on GreskaRepozitorijuma {
+        return rezultat(odgovor, _prijava);
+      }
+    }
+    return rezultat(odgovor, _prijava);
+  }
+
 
   Prijava _prijava(Object? json) => PrijavaDto.fromJson(objekat(json)).toDomain();
 

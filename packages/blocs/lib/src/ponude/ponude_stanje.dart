@@ -31,10 +31,12 @@ final class PonudePrazne extends PonudeStanje {
 }
 
 final class PonudeUcitane extends PonudeStanje {
-  const PonudeUcitane({required this.podaci, this.filteri = const PonudeFilteri(), this.cuvaSe, this.obavestenje});
+  const PonudeUcitane({required this.snimak, this.filteri = const PonudeFilteri(), this.cuvaSe, this.obavestenje});
 
-  final PregledPodataka podaci;
+  final SnimakPregleda snimak;
   final PonudeFilteri filteri;
+
+  PregledPodataka get podaci => snimak.podaci;
 
   final IdPonude? cuvaSe;
   final PonudeObavestenje? obavestenje;
@@ -51,21 +53,23 @@ final class PonudeUcitane extends PonudeStanje {
   List<Jezik> get jezici => {for (final p in podaci.ponude) p.zahtevJezika.jezik}.toList();
 
   PonudeUcitane copyWith({
+    SnimakPregleda? snimak,
     PonudeFilteri? filteri,
     IdPonude? Function()? cuvaSe,
     PonudeObavestenje? Function()? obavestenje,
   }) => PonudeUcitane(
-    podaci: podaci,
+    snimak: snimak ?? this.snimak,
     filteri: filteri ?? this.filteri,
     cuvaSe: cuvaSe == null ? this.cuvaSe : cuvaSe(),
     obavestenje: obavestenje == null ? this.obavestenje : obavestenje(),
   );
 
   @override
-  List<Object?> get props => [podaci, filteri, cuvaSe, obavestenje];
+  List<Object?> get props => [snimak, filteri, cuvaSe, obavestenje];
 
   @override
-  String toString() => 'PonudeUcitane(${podaci.ponude.length} ponuda, ${filtrirane.length} prikazano)';
+  String toString() =>
+      'PonudeUcitane(${podaci.ponude.length} ponuda, ${filtrirane.length} prikazano${snimak.naMrezi ? '' : ', van mreže'})';
 }
 
 final class PonudeFilteri extends Equatable {

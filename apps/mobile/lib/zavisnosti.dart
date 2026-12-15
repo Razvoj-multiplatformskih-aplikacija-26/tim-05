@@ -13,9 +13,15 @@ final class ZavisnostiAplikacije {
     required PrijavaRepository prijave,
     required StudentRepository studenti,
     required SesijaRepository sesije,
+    IzvorPregleda? izvor,
+    this.osvezavanje,
     this.laznaBaza,
     this.lazneSesije,
-  }) : ucitajPregled = UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+  }) : izvor =
+           izvor ??
+           NaMreziIzvorPregleda(
+             ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+           ),
        sacuvajPrijavu = SacuvajPrijavu(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
        povuciPrijavu = PovuciPrijavu(ponude: ponude, prijave: prijave, sat: sat),
        potvrdiMesto = PotvrdiMesto(ponude: ponude, prijave: prijave, sat: sat),
@@ -40,6 +46,7 @@ final class ZavisnostiAplikacije {
       prijave: HttpPrijavaRepository(api),
       studenti: HttpStudentRepository(api),
       sesije: HttpSesijaRepository(api),
+      osvezavanje: const Duration(seconds: 30),
     );
   }
 
@@ -70,7 +77,13 @@ final class ZavisnostiAplikacije {
 
   final Sat sat;
 
-  final UcitajPregled ucitajPregled;
+  final IzvorPregleda izvor;
+
+  final Duration? osvezavanje;
+
+  late final pratiPregled = PratiPregled(izvor: izvor);
+  late final osveziPregled = OsveziPregled(izvor: izvor);
+  late final potvrdiOdbijanje = PotvrdiOdbijanje(izvor: izvor);
   final SacuvajPrijavu sacuvajPrijavu;
   final PovuciPrijavu povuciPrijavu;
   final PotvrdiMesto potvrdiMesto;

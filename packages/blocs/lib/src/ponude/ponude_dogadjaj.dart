@@ -35,3 +35,14 @@ final class SacuvanaPromenjena extends PonudeDogadjaj {
 final class ObavestenjePonudaProcitano extends PonudeDogadjaj {
   const ObavestenjePonudaProcitano();
 }
+
+final class _SnimakPonudaStigao extends PonudeDogadjaj {
+  const _SnimakPonudaStigao(this.ko, this.snimak);
+
+  final Korisnik? ko;
+  final SnimakPregleda? snimak;
+}
+
+final class _TajmerPonuda extends PonudeDogadjaj {
+  const _TajmerPonuda();
+}

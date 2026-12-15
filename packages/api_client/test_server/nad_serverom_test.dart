@@ -157,4 +157,23 @@ void main() {
     await OdjaviSe(sesije: telefon.sesije)();
     expect(await ObnoviSesiju(sesije: telefon.sesije)(), isNull);
   });
+
+  test(
+    'operacija iz reda: isti kljuc dvaput, pa ponovljen odgovor i ponovo procitana prijava (jedan efekat)',
+    () async {
+      final telefon = Klijent();
+      await telefon.prijaviSe('student2');
+      const povlacenje = PovlacenjePrijave(IdPrijave('p-25'));
+
+      final prvi = await telefon.prijave.posalji(povlacenje, kljuc: 'test-server-povlacenje-p-25');
+      final drugi = await telefon.prijave.posalji(povlacenje, kljuc: 'test-server-povlacenje-p-25');
+
+
+
+      expect(prvi.vrednostIliNull?.stanje, isA<Povucena>());
+      expect(drugi.vrednostIliNull?.stanje, prvi.vrednostIliNull?.stanje);
+    },
+  );
+
+
 }

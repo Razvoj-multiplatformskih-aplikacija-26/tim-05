@@ -15,9 +15,10 @@ sealed class ApiOdgovor {
 }
 
 final class ApiPrihvacen extends ApiOdgovor {
-  const ApiPrihvacen(this.json);
+  const ApiPrihvacen(this.json, {this.ponovljen = false});
 
   final Object? json;
+  final bool ponovljen;
 }
 
 final class ApiOdbijen extends ApiOdgovor {
@@ -55,12 +56,20 @@ final class ApiKlijent {
 
   Future<ApiOdgovor> get(String putanja) => _posalji('GET', putanja);
 
-  Future<ApiOdgovor> post(String putanja, {Map<String, Object?>? telo}) => _posalji('POST', putanja, telo: telo);
+  Future<ApiOdgovor> post(String putanja, {Map<String, Object?>? telo, Map<String, String> zaglavlja = const {}}) =>
+      _posalji('POST', putanja, telo: telo, zaglavlja: zaglavlja);
 
   Future<ApiOdgovor> delete(String putanja) => _posalji('DELETE', putanja);
 
-  Future<ApiOdgovor> _posalji(String metoda, String putanja, {Map<String, Object?>? telo}) async {
-    final zahtev = http.Request(metoda, adresa.replace(path: putanja))..headers['Accept'] = 'application/json';
+  Future<ApiOdgovor> _posalji(
+    String metoda,
+    String putanja, {
+    Map<String, Object?>? telo,
+    Map<String, String> zaglavlja = const {},
+  }) async {
+    final zahtev = http.Request(metoda, adresa.replace(path: putanja))
+      ..headers.addAll(zaglavlja)
+      ..headers['Accept'] = 'application/json';
     if (!sesijaUKolacicu) {
       if (await tokeni.read() case final token?) zahtev.headers['Authorization'] = 'Bearer $token';
     }
@@ -83,12 +92,17 @@ final class ApiKlijent {
   ApiOdgovor _odgovorIz(http.Response odgovor) {
     final status = odgovor.statusCode;
     final json = procitaj(() => odgovor.body.isEmpty ? null : jsonDecode(utf8.decode(odgovor.bodyBytes)));
-    if (status >= 200 && status < 300) return ApiPrihvacen(json);
+    if (status >= 200 && status < 300) {
+      return ApiPrihvacen(json, ponovljen: odgovor.headers[ApiZaglavlja.ponovljenOdgovor.toLowerCase()] == 'true');
+    }
     if (status >= 400 && status < 500 && json is Map<String, Object?>) {
       final problem = procitaj(() => ProblemDto.fromJson(json));
       if (problem.code case KodoviGresaka.sesijaIstekla || KodoviGresaka.potrebnaPrijava) {
         _istekle.add(null);
         throw const GreskaRepozitorijuma('Prijava je istekla', vrsta: VrstaKvara.sesijaIstekla);
+      }
+      if (problem.code == KodoviGresaka.kljucUObradi) {
+        throw const GreskaRepozitorijuma('Ista operacija je još u obradi', vrsta: VrstaKvara.nedostupno);
       }
       return switch (problem.toDomainError()) {
         final greska? => ApiOdbijen(greska),
