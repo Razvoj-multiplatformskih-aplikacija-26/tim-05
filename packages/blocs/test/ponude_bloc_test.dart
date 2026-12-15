@@ -7,8 +7,12 @@ import 'package:use_cases/use_cases.dart';
 import 'pomocno.dart';
 import 'test_baza.dart';
 
-PonudeBloc napravi(TestBaza baza) => PonudeBloc(
-  ucitajPregled: ucitajPregled(baza),
+PonudeBloc napravi(TestBaza baza) => ponudeNad(izvorNad(baza), baza);
+
+PonudeBloc ponudeNad(IzvorPregleda izvor, TestBaza baza, {Duration? osveziNa}) => PonudeBloc(
+  pratiPregled: PratiPregled(izvor: izvor),
+  osveziPregled: OsveziPregled(izvor: izvor),
+  osveziNa: osveziNa,
   promeniSacuvanu: PromeniSacuvanu(studenti: baza),
   korisnik: andrej,
 );
@@ -69,6 +73,9 @@ void main() {
       const PonudeUcitavanje(),
       isA<PonudeUcitane>().having((s) => s.podaci.jeSacuvana(const IdPonude('po-1')), 'sačuvana', isFalse),
       isA<PonudeUcitane>().having((s) => s.cuvaSe, 'čuva se', const IdPonude('po-1')),
+      isA<PonudeUcitane>()
+          .having((s) => s.cuvaSe, 'čuva se', isNull)
+          .having((s) => s.obavestenje, 'obaveštenje', const PonudaSacuvana()),
       isA<PonudeUcitane>()
           .having((s) => s.podaci.jeSacuvana(const IdPonude('po-1')), 'sačuvana', isTrue)
           .having((s) => s.cuvaSe, 'čuva se', isNull)

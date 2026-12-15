@@ -9,21 +9,30 @@ import 'package:use_cases/use_cases.dart';
 import 'pomocno.dart';
 import 'test_baza.dart';
 
-PonudeBloc ponudeBloc(TestBaza baza, {Korisnik? korisnik}) => PonudeBloc(
-  ucitajPregled: ucitajPregled(baza),
-  promeniSacuvanu: PromeniSacuvanu(studenti: baza),
-  korisnik: korisnik,
-);
+PonudeBloc ponudeBloc(TestBaza baza, {Korisnik? korisnik}) {
+  final izvor = izvorNad(baza);
+  return PonudeBloc(
+    pratiPregled: PratiPregled(izvor: izvor),
+    osveziPregled: OsveziPregled(izvor: izvor),
+    promeniSacuvanu: PromeniSacuvanu(studenti: baza),
+    korisnik: korisnik,
+  );
+}
 
-ProfilBloc profilBloc(TestBaza baza, {Korisnik? korisnik}) => ProfilBloc(
-  ucitajPregled: ucitajPregled(baza),
-  povuciPrijavu: PovuciPrijavu(ponude: baza, prijave: baza, sat: sat),
-  potvrdiMesto: PotvrdiMesto(ponude: baza, prijave: baza, sat: sat),
-  odbijMesto: OdbijMesto(ponude: baza, prijave: baza, sat: sat),
-  obrisiPrijavu: ObrisiPrijavu(ponude: baza, prijave: baza),
-  sacuvajProfil: SacuvajProfil(studenti: baza),
-  korisnik: korisnik,
-);
+ProfilBloc profilBloc(TestBaza baza, {Korisnik? korisnik}) {
+  final izvor = izvorNad(baza);
+  return ProfilBloc(
+    pratiPregled: PratiPregled(izvor: izvor),
+    osveziPregled: OsveziPregled(izvor: izvor),
+    potvrdiOdbijanje: PotvrdiOdbijanje(izvor: izvor),
+    povuciPrijavu: PovuciPrijavu(ponude: baza, prijave: baza, sat: sat),
+    potvrdiMesto: PotvrdiMesto(ponude: baza, prijave: baza, sat: sat),
+    odbijMesto: OdbijMesto(ponude: baza, prijave: baza, sat: sat),
+    obrisiPrijavu: ObrisiPrijavu(ponude: baza, prijave: baza),
+    sacuvajProfil: SacuvajProfil(studenti: baza),
+    korisnik: korisnik,
+  );
+}
 
 void main() {
   group('ponude bez prijave', () {
@@ -121,7 +130,7 @@ void main() {
         baza.preSledecegUpisa = (b) => b.postavi(prijava(stanje: odbijena));
         bloc.add(const PovlacenjeZatrazeno(IdPrijave('p-1')));
       },
-      skip: 3,
+      skip: 4,
       expect: () => [
         isA<ProfilUcitan>()
             .having((s) => s.uToku, 'u toku', isNull)

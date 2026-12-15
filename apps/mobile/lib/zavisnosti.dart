@@ -1,9 +1,12 @@
 import 'package:api_client/api_client.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 import 'package:use_cases/use_cases.dart';
 
 import 'podaci/lazna_baza.dart';
 import 'podaci/lazne_sesije.dart';
 import 'podaci/lazni_podaci.dart';
+import 'podaci/lokalno/lokalna_baza.dart';
+import 'podaci/lokalno/lokalni_izvor_pregleda.dart';
 import 'podaci/prazna_baza.dart';
 
 final class ZavisnostiAplikacije {
@@ -13,9 +16,15 @@ final class ZavisnostiAplikacije {
     required PrijavaRepository prijave,
     required StudentRepository studenti,
     required SesijaRepository sesije,
+    IzvorPregleda? izvor,
+    this.osvezavanje,
     this.laznaBaza,
     this.lazneSesije,
-  }) : ucitajPregled = UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+  }) : izvor =
+           izvor ??
+           NaMreziIzvorPregleda(
+             ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+           ),
        sacuvajPrijavu = SacuvajPrijavu(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
        povuciPrijavu = PovuciPrijavu(ponude: ponude, prijave: prijave, sat: sat),
        potvrdiMesto = PotvrdiMesto(ponude: ponude, prijave: prijave, sat: sat),
@@ -34,12 +43,21 @@ final class ZavisnostiAplikacije {
     Sat sat = const SistemskiSat(),
   }) {
     final api = ApiKlijent(adresa: adresa, tokeni: tokeni);
+    final ponude = HttpPonudaRepository(api);
+    final prijave = HttpPrijavaRepository(api);
+    final studenti = HttpStudentRepository(api);
     return ZavisnostiAplikacije(
       sat: sat,
-      ponude: HttpPonudaRepository(api),
-      prijave: HttpPrijavaRepository(api),
-      studenti: HttpStudentRepository(api),
+      ponude: ponude,
+      prijave: prijave,
+      studenti: studenti,
       sesije: HttpSesijaRepository(api),
+      izvor: LokalniIzvorPregleda(
+        baza: LokalnaBaza(driftDatabase(name: 'erasmusgo')),
+        ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+        sat: sat,
+      ),
+      osvezavanje: const Duration(seconds: 30),
     );
   }
 
@@ -70,7 +88,13 @@ final class ZavisnostiAplikacije {
 
   final Sat sat;
 
-  final UcitajPregled ucitajPregled;
+  final IzvorPregleda izvor;
+
+  final Duration? osvezavanje;
+
+  late final pratiPregled = PratiPregled(izvor: izvor);
+  late final osveziPregled = OsveziPregled(izvor: izvor);
+  late final potvrdiOdbijanje = PotvrdiOdbijanje(izvor: izvor);
   final SacuvajPrijavu sacuvajPrijavu;
   final PovuciPrijavu povuciPrijavu;
   final PotvrdiMesto potvrdiMesto;

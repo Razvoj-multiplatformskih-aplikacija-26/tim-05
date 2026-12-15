@@ -26,6 +26,13 @@ dependencies:
   flutter_secure_storage: 11.2.0
   api_client:
     path: ../../packages/api_client
+  api_contract:
+    path: ../../packages/api_contract
+  api_mapping:
+    path: ../../packages/api_mapping
+  drift: 2.34.4
+  drift_flutter: 0.3.1
+  stream_transform: 2.1.2
 
 dev_dependencies:
   flutter_test:
@@ -33,6 +40,8 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
   http: 1.6.0
+  build_runner: 2.15.1
+  drift_dev: 2.34.0
 
 flutter_launcher_icons:
   android: true

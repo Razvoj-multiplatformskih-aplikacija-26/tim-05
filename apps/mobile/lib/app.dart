@@ -51,15 +51,22 @@ class _ErasmusAplikacijaState extends State<ErasmusAplikacija> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: _sesija),
-          BlocProvider(
-            create: (_) =>
-                PonudeBloc(ucitajPregled: zavisnosti.ucitajPregled, promeniSacuvanu: zavisnosti.promeniSacuvanu),
+            BlocProvider(
+            create: (_) => PonudeBloc(
+              pratiPregled: zavisnosti.pratiPregled,
+              osveziPregled: zavisnosti.osveziPregled,
+              promeniSacuvanu: zavisnosti.promeniSacuvanu,
+              osveziNa: zavisnosti.osvezavanje,
+            ),
           ),
+
           BlocProvider(
             create: (_) {
               _profilNapravljen = true;
               final profil = ProfilBloc(
-                ucitajPregled: zavisnosti.ucitajPregled,
+                pratiPregled: zavisnosti.pratiPregled,
+                osveziPregled: zavisnosti.osveziPregled,
+                potvrdiOdbijanje: zavisnosti.potvrdiOdbijanje,
                 povuciPrijavu: zavisnosti.povuciPrijavu,
                 potvrdiMesto: zavisnosti.potvrdiMesto,
                 odbijMesto: zavisnosti.odbijMesto,

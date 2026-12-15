@@ -10,6 +10,8 @@ import '../widgeti/nije_pronadjeno.dart';
 import '../widgeti/oznaka_drzave.dart';
 import '../widgeti/potrebna_prijava.dart';
 import '../widgeti/zaglavlje.dart';
+import '../widgeti/traka_veze.dart';
+
 
 class MojaPrijavaEkran extends StatelessWidget {
   const MojaPrijavaEkran({super.key, required this.idPrijave});
@@ -279,8 +281,12 @@ class _MojaPrijava extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: mozeIzmenu || mozePovlacenje
-            ? DecoratedBox(
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const TrakaVeze(),
+            if (mozeIzmenu || mozePovlacenje)
+              DecoratedBox(
                 decoration: const BoxDecoration(
                   color: Boje.pozadina,
                   border: Border(top: BorderSide(color: Boje.ivica)),
@@ -320,8 +326,9 @@ class _MojaPrijava extends StatelessWidget {
                     ],
                   ),
                 ),
-              )
-            : null,
+              ),
+          ],
+        ),
       ),
     );
   }

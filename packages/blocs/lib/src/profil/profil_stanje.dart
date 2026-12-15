@@ -34,15 +34,17 @@ final class ProfilGreska extends ProfilStanje {
 
 sealed class ProfilSaPodacima extends ProfilStanje {
   const ProfilSaPodacima({
-    required this.podaci,
+    required this.snimak,
     this.prikaz = PrikazProfila.prijave,
     this.uToku,
     this.cuvaSeProfil = false,
     this.obavestenje,
   });
 
-  final PregledPodataka podaci;
+  final SnimakPregleda snimak;
   final PrikazProfila prikaz;
+
+  PregledPodataka get podaci => snimak.podaci;
 
   final IdPrijave? uToku;
 
@@ -52,6 +54,7 @@ sealed class ProfilSaPodacima extends ProfilStanje {
   bool get akcijaTraje => uToku != null || cuvaSeProfil;
 
   ProfilSaPodacima copyWith({
+    SnimakPregleda? snimak,
     PrikazProfila? prikaz,
     IdPrijave? Function()? uToku,
     bool? cuvaSeProfil,
@@ -61,16 +64,17 @@ sealed class ProfilSaPodacima extends ProfilStanje {
     final novoUToku = uToku == null ? this.uToku : uToku();
     final novoCuvanje = cuvaSeProfil ?? this.cuvaSeProfil;
     final novoObavestenje = obavestenje == null ? this.obavestenje : obavestenje();
-    return switch (this) {
-      ProfilPrazan() => ProfilPrazan(
-        podaci: podaci,
+    final novSnimak = snimak ?? this.snimak;
+    return switch (novSnimak.podaci.mojePrijave.isEmpty) {
+      true => ProfilPrazan(
+        snimak: novSnimak,
         prikaz: novPrikaz,
         uToku: novoUToku,
         cuvaSeProfil: novoCuvanje,
         obavestenje: novoObavestenje,
       ),
-      ProfilUcitan() => ProfilUcitan(
-        podaci: podaci,
+      false => ProfilUcitan(
+        snimak: novSnimak,
         prikaz: novPrikaz,
         uToku: novoUToku,
         cuvaSeProfil: novoCuvanje,
@@ -80,7 +84,7 @@ sealed class ProfilSaPodacima extends ProfilStanje {
   }
 
   @override
-  List<Object?> get props => [podaci, prikaz, uToku, cuvaSeProfil, obavestenje];
+  List<Object?> get props => [snimak, prikaz, uToku, cuvaSeProfil, obavestenje];
 
   @override
   String toString() => [
@@ -88,16 +92,17 @@ sealed class ProfilSaPodacima extends ProfilStanje {
     if (uToku case final id?) ', u toku ${id.vrednost}',
     if (cuvaSeProfil) ', čuva se profil',
     if (obavestenje case final o?) ', ${o.runtimeType}',
+    if (!snimak.naMrezi) ', van mreže',
     ')',
   ].join();
 }
 
 final class ProfilPrazan extends ProfilSaPodacima {
-  const ProfilPrazan({required super.podaci, super.prikaz, super.uToku, super.cuvaSeProfil, super.obavestenje});
+  const ProfilPrazan({required super.snimak, super.prikaz, super.uToku, super.cuvaSeProfil, super.obavestenje});
 }
 
 final class ProfilUcitan extends ProfilSaPodacima {
-  const ProfilUcitan({required super.podaci, super.prikaz, super.uToku, super.cuvaSeProfil, super.obavestenje});
+  const ProfilUcitan({required super.snimak, super.prikaz, super.uToku, super.cuvaSeProfil, super.obavestenje});
 }
 
 sealed class ProfilObavestenje extends Equatable {

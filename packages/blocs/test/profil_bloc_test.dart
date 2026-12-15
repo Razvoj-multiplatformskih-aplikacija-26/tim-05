@@ -7,8 +7,12 @@ import 'package:use_cases/use_cases.dart';
 import 'pomocno.dart';
 import 'test_baza.dart';
 
-ProfilBloc napravi(TestBaza baza) => ProfilBloc(
-  ucitajPregled: ucitajPregled(baza),
+ProfilBloc napravi(TestBaza baza) => profilNad(izvorNad(baza), baza);
+
+ProfilBloc profilNad(IzvorPregleda izvor, TestBaza baza) => ProfilBloc(
+  pratiPregled: PratiPregled(izvor: izvor),
+  osveziPregled: OsveziPregled(izvor: izvor),
+  potvrdiOdbijanje: PotvrdiOdbijanje(izvor: izvor),
   povuciPrijavu: PovuciPrijavu(ponude: baza, prijave: baza, sat: sat),
   potvrdiMesto: PotvrdiMesto(ponude: baza, prijave: baza, sat: sat),
   odbijMesto: OdbijMesto(ponude: baza, prijave: baza, sat: sat),
@@ -82,6 +86,9 @@ void main() {
         isA<ProfilUcitan>().having((s) => s.uToku, 'u toku', const IdPrijave('p-1')),
         isA<ProfilUcitan>()
             .having((s) => s.uToku, 'u toku', isNull)
+            .having((s) => s.obavestenje, 'obaveštenje', const PrijavaPovucena()),
+        isA<ProfilUcitan>()
+            .having((s) => s.uToku, 'u toku', isNull)
             .having((s) => s.podaci.mojePrijave.single.stanje, 'stanje', isA<Povucena>())
             .having((s) => s.obavestenje, 'obaveštenje', const PrijavaPovucena()),
       ],
@@ -109,7 +116,7 @@ void main() {
         ),
       ),
       act: ucitajPa(const PotvrdaMestaZatrazena(IdPrijave('p-1'))),
-      skip: 3,
+      skip: 4,
       expect: () => [
         isA<ProfilUcitan>().having((s) => s.obavestenje, 'obaveštenje', const MestoPotvrdjeno(brojPovucenih: 1)),
       ],
@@ -140,7 +147,7 @@ void main() {
         ),
       ),
       act: ucitajPa(const BrisanjeZatrazeno(IdPrijave('p-1'))),
-      skip: 3,
+      skip: 4,
       expect: () => [isA<ProfilPrazan>().having((s) => s.obavestenje, 'obaveštenje', const PrijavaObrisana())],
     );
 
@@ -178,6 +185,7 @@ void main() {
       skip: 2,
       expect: () => [
         isA<ProfilUcitan>().having((s) => s.cuvaSeProfil, 'čuva se profil', isTrue),
+        isA<ProfilUcitan>().having((s) => s.obavestenje, 'obaveštenje', const ProfilSacuvan()),
         isA<ProfilUcitan>()
             .having((s) => s.cuvaSeProfil, 'čuva se profil', isFalse)
             .having((s) => s.podaci.student?.prosek, 'prosek', 9.1)

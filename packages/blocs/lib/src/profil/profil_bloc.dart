@@ -10,7 +10,9 @@ part 'profil_stanje.dart';
 
 final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
   ProfilBloc({
-    required this.ucitajPregled,
+    required this.pratiPregled,
+    required this.osveziPregled,
+    required this.potvrdiOdbijanje,
     required this.povuciPrijavu,
     required this.potvrdiMesto,
     required this.odbijMesto,
@@ -18,14 +20,15 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     required this.sacuvajProfil,
     this._korisnik,
   }) : super(const ProfilUcitavanje()) {
-    on<ProfilZatrazen>((dogadjaj, emit) => _ucitajIspocetka(emit));
+    on<ProfilZatrazen>((dogadjaj, emit) => _pratiIspocetka(emit));
     on<ProfilKorisnikPromenjen>((dogadjaj, emit) {
       _korisnik = dogadjaj.korisnik;
-      return _ucitajIspocetka(emit);
+      return _pratiIspocetka(emit);
     });
+    on<_SnimakProfilaStigao>(_onSnimak);
     on<ProfilOsvezen>((dogadjaj, emit) async {
       try {
-        await _ucitaj(emit);
+        await _osvezi(emit);
       } finally {
         dogadjaj.gotovo?.complete();
       }
@@ -69,6 +72,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
         uspeh: (_) => const ProfilSacuvan(),
       ),
     );
+    on<OdbijanjePotvrdjeno>((dogadjaj, emit) => potvrdiOdbijanje(dogadjaj.kljuc));
     on<PrikazProfilaPromenjen>((dogadjaj, emit) {
       if (state case final ProfilSaPodacima trenutno) emit(trenutno.copyWith(prikaz: dogadjaj.prikaz));
     });
@@ -79,7 +83,9 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     });
   }
 
-  final UcitajPregled ucitajPregled;
+  final PratiPregled pratiPregled;
+  final OsveziPregled osveziPregled;
+  final PotvrdiOdbijanje potvrdiOdbijanje;
   final PovuciPrijavu povuciPrijavu;
   final PotvrdiMesto potvrdiMesto;
   final OdbijMesto odbijMesto;
@@ -87,36 +93,43 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
   final SacuvajProfil sacuvajProfil;
 
   Korisnik? _korisnik;
+  StreamSubscription<SnimakPregleda?>? _pretplata;
 
   Korisnik? get korisnik => _korisnik;
 
-  Future<void> _ucitajIspocetka(Emitter<ProfilStanje> emit) async {
-    if (_korisnik == null) return emit(const ProfilBezPrijave());
-    emit(const ProfilUcitavanje());
-    await _ucitaj(emit);
+  Future<void> _pratiIspocetka(Emitter<ProfilStanje> emit) async {
+    final ko = _korisnik;
+    final stara = _pretplata;
+    _pretplata = null;
+    if (ko == null) {
+      emit(const ProfilBezPrijave());
+    } else {
+      emit(const ProfilUcitavanje());
+      _pretplata = pratiPregled(ko).listen((snimak) => add(_SnimakProfilaStigao(ko, snimak)));
+    }
+
+    unawaited(stara?.cancel());
+    if (ko != null) await _osvezi(emit);
   }
 
-  Future<void> _ucitaj(Emitter<ProfilStanje> emit, {ProfilObavestenje? obavestenje}) async {
+  Future<void> _osvezi(Emitter<ProfilStanje> emit) async {
     final ko = _korisnik;
-    if (ko == null) return emit(const ProfilBezPrijave());
+    if (ko == null) return;
     try {
-      final podaci = await ucitajPregled(ko);
-      if (ko != _korisnik) return;
-
-      final prikaz = switch (state) {
-        ProfilSaPodacima(:final prikaz) => prikaz,
-        ProfilUcitavanje() || ProfilGreska() || ProfilBezPrijave() => PrikazProfila.prijave,
-      };
-      emit(
-        podaci.mojePrijave.isEmpty
-            ? ProfilPrazan(podaci: podaci, prikaz: prikaz, obavestenje: obavestenje)
-            : ProfilUcitan(podaci: podaci, prikaz: prikaz, obavestenje: obavestenje),
-      );
+      await osveziPregled(ko);
     } on Exception catch (uzrok) {
-      if (ko == _korisnik) emit(ProfilGreska(uzrok));
+      if (ko == _korisnik && state is ProfilUcitavanje) emit(ProfilGreska(uzrok));
     }
   }
 
+  void _onSnimak(_SnimakProfilaStigao dogadjaj, Emitter<ProfilStanje> emit) {
+    final snimak = dogadjaj.snimak;
+    if (dogadjaj.ko != _korisnik || snimak == null) return;
+    emit(switch (state) {
+      final ProfilSaPodacima trenutno => trenutno.copyWith(snimak: snimak),
+      _ => snimak.podaci.mojePrijave.isEmpty ? ProfilPrazan(snimak: snimak) : ProfilUcitan(snimak: snimak),
+    });
+  }
 
   Future<void> _izvrsi<T>(
     Emitter<ProfilStanje> emit, {
@@ -128,21 +141,29 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     final ko = _korisnik;
     if (trenutno is! ProfilSaPodacima || trenutno.akcijaTraje || ko == null) return;
     emit(trenutno.copyWith(uToku: () => id, cuvaSeProfil: id == null));
+    final ProfilObavestenje obavestenje;
     try {
-      switch (await akcija(ko)) {
-        case Uspeh(:final vrednost):
-          await _ucitaj(emit, obavestenje: uspeh(vrednost));
-        case Neuspeh(:final greska):
-          await _ucitaj(emit, obavestenje: AkcijaOdbijena(greska));
-      }
+      obavestenje = switch (await akcija(ko)) {
+        Uspeh(:final vrednost) => uspeh(vrednost),
+        Neuspeh(:final greska) => AkcijaOdbijena(greska),
+      };
     } on Exception catch (uzrok) {
       _zavrsi(emit, AkcijaNeuspela(uzrok));
+      return;
     }
+    _zavrsi(emit, obavestenje);
+    await _osvezi(emit);
   }
 
   void _zavrsi(Emitter<ProfilStanje> emit, ProfilObavestenje obavestenje) {
     if (state case final ProfilSaPodacima trenutno) {
       emit(trenutno.copyWith(uToku: () => null, cuvaSeProfil: false, obavestenje: () => obavestenje));
     }
+  }
+
+  @override
+  Future<void> close() {
+    unawaited(_pretplata?.cancel());
+    return super.close();
   }
 }
