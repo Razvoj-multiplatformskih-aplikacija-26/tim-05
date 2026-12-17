@@ -12,6 +12,8 @@ import 'package:mobile/podaci/lokalno/lokalne_sesije.dart';
 import 'package:mobile/podaci/lokalno/lokalni_izvor_pregleda.dart';
 import 'package:use_cases/use_cases.dart';
 
+import 'test_slanje.dart';
+
 const marko = Korisnik(id: IdKorisnika('s-2'), korisnickoIme: 'student2', uloga: Uloga.student);
 
 final class TestServerSesija implements SesijaRepository {
@@ -63,6 +65,8 @@ void main() {
     izvor = LokalniIzvorPregleda(
       baza: baza,
       ucitajPregled: UcitajPregled(ponude: lazniServer, prijave: lazniServer, studenti: lazniServer, sat: sat),
+      server: lazniServer,
+      slanje: TestSlanje(),      
       sat: sat,
     );
   });
@@ -175,6 +179,7 @@ void main() {
 
     expect(await nova.select(nova.javniPodaci).get(), hasLength(1));
     expect(await nova.select(nova.prijavljeniKorisnik).get(), isEmpty);
+    expect(await nova.select(nova.redOperacija).get(), isEmpty);
   });
 }
 

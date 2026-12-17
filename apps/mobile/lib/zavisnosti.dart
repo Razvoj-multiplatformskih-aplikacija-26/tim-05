@@ -48,17 +48,20 @@ final class ZavisnostiAplikacije {
     final prijave = HttpPrijavaRepository(api);
     final studenti = HttpStudentRepository(api);
     final baza = LokalnaBaza(driftDatabase(name: 'erasmusgo'));
+    final lokalno = LokalniIzvorPregleda(
+      baza: baza,
+      ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
+      server: prijave,
+      slanje: prijave,
+      sat: sat,
+    );
     return ZavisnostiAplikacije(
       sat: sat,
       ponude: ponude,
-      prijave: prijave,
+      prijave: lokalno,
       studenti: studenti,
       sesije: LokalneSesije(server: HttpSesijaRepository(api), baza: baza),
-      izvor: LokalniIzvorPregleda(
-        baza: baza,
-        ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
-        sat: sat,
-      ),
+      izvor: lokalno,
       osvezavanje: const Duration(seconds: 30),
     );
   }

@@ -1124,6 +1124,471 @@ class PrijavljeniKorisnikCompanion
   }
 }
 
+class $RedOperacijaTable extends RedOperacija
+    with TableInfo<$RedOperacijaTable, RedOperacijaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RedOperacijaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kljucMeta = const VerificationMeta('kljuc');
+  @override
+  late final GeneratedColumn<String> kljuc = GeneratedColumn<String>(
+    'kljuc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _idKorisnikaMeta = const VerificationMeta(
+    'idKorisnika',
+  );
+  @override
+  late final GeneratedColumn<String> idKorisnika = GeneratedColumn<String>(
+    'id_korisnika',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idPrijaveMeta = const VerificationMeta(
+    'idPrijave',
+  );
+  @override
+  late final GeneratedColumn<String> idPrijave = GeneratedColumn<String>(
+    'id_prijave',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operacijaMeta = const VerificationMeta(
+    'operacija',
+  );
+  @override
+  late final GeneratedColumn<String> operacija = GeneratedColumn<String>(
+    'operacija',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _problemMeta = const VerificationMeta(
+    'problem',
+  );
+  @override
+  late final GeneratedColumn<String> problem = GeneratedColumn<String>(
+    'problem',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _napravljenaMeta = const VerificationMeta(
+    'napravljena',
+  );
+  @override
+  late final GeneratedColumn<DateTime> napravljena = GeneratedColumn<DateTime>(
+    'napravljena',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kljuc,
+    idKorisnika,
+    idPrijave,
+    operacija,
+    problem,
+    napravljena,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'red_operacija';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RedOperacijaData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kljuc')) {
+      context.handle(
+        _kljucMeta,
+        kljuc.isAcceptableOrUnknown(data['kljuc']!, _kljucMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kljucMeta);
+    }
+    if (data.containsKey('id_korisnika')) {
+      context.handle(
+        _idKorisnikaMeta,
+        idKorisnika.isAcceptableOrUnknown(
+          data['id_korisnika']!,
+          _idKorisnikaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_idKorisnikaMeta);
+    }
+    if (data.containsKey('id_prijave')) {
+      context.handle(
+        _idPrijaveMeta,
+        idPrijave.isAcceptableOrUnknown(data['id_prijave']!, _idPrijaveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idPrijaveMeta);
+    }
+    if (data.containsKey('operacija')) {
+      context.handle(
+        _operacijaMeta,
+        operacija.isAcceptableOrUnknown(data['operacija']!, _operacijaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operacijaMeta);
+    }
+    if (data.containsKey('problem')) {
+      context.handle(
+        _problemMeta,
+        problem.isAcceptableOrUnknown(data['problem']!, _problemMeta),
+      );
+    }
+    if (data.containsKey('napravljena')) {
+      context.handle(
+        _napravljenaMeta,
+        napravljena.isAcceptableOrUnknown(
+          data['napravljena']!,
+          _napravljenaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_napravljenaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RedOperacijaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RedOperacijaData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kljuc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kljuc'],
+      )!,
+      idKorisnika: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_korisnika'],
+      )!,
+      idPrijave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_prijave'],
+      )!,
+      operacija: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operacija'],
+      )!,
+      problem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}problem'],
+      ),
+      napravljena: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}napravljena'],
+      )!,
+    );
+  }
+
+  @override
+  $RedOperacijaTable createAlias(String alias) {
+    return $RedOperacijaTable(attachedDatabase, alias);
+  }
+}
+
+class RedOperacijaData extends DataClass
+    implements Insertable<RedOperacijaData> {
+  final int id;
+  final String kljuc;
+  final String idKorisnika;
+  final String idPrijave;
+  final String operacija;
+  final String? problem;
+  final DateTime napravljena;
+  const RedOperacijaData({
+    required this.id,
+    required this.kljuc,
+    required this.idKorisnika,
+    required this.idPrijave,
+    required this.operacija,
+    this.problem,
+    required this.napravljena,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kljuc'] = Variable<String>(kljuc);
+    map['id_korisnika'] = Variable<String>(idKorisnika);
+    map['id_prijave'] = Variable<String>(idPrijave);
+    map['operacija'] = Variable<String>(operacija);
+    if (!nullToAbsent || problem != null) {
+      map['problem'] = Variable<String>(problem);
+    }
+    map['napravljena'] = Variable<DateTime>(napravljena);
+    return map;
+  }
+
+  RedOperacijaCompanion toCompanion(bool nullToAbsent) {
+    return RedOperacijaCompanion(
+      id: Value(id),
+      kljuc: Value(kljuc),
+      idKorisnika: Value(idKorisnika),
+      idPrijave: Value(idPrijave),
+      operacija: Value(operacija),
+      problem: problem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(problem),
+      napravljena: Value(napravljena),
+    );
+  }
+
+  factory RedOperacijaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RedOperacijaData(
+      id: serializer.fromJson<int>(json['id']),
+      kljuc: serializer.fromJson<String>(json['kljuc']),
+      idKorisnika: serializer.fromJson<String>(json['idKorisnika']),
+      idPrijave: serializer.fromJson<String>(json['idPrijave']),
+      operacija: serializer.fromJson<String>(json['operacija']),
+      problem: serializer.fromJson<String?>(json['problem']),
+      napravljena: serializer.fromJson<DateTime>(json['napravljena']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kljuc': serializer.toJson<String>(kljuc),
+      'idKorisnika': serializer.toJson<String>(idKorisnika),
+      'idPrijave': serializer.toJson<String>(idPrijave),
+      'operacija': serializer.toJson<String>(operacija),
+      'problem': serializer.toJson<String?>(problem),
+      'napravljena': serializer.toJson<DateTime>(napravljena),
+    };
+  }
+
+  RedOperacijaData copyWith({
+    int? id,
+    String? kljuc,
+    String? idKorisnika,
+    String? idPrijave,
+    String? operacija,
+    Value<String?> problem = const Value.absent(),
+    DateTime? napravljena,
+  }) => RedOperacijaData(
+    id: id ?? this.id,
+    kljuc: kljuc ?? this.kljuc,
+    idKorisnika: idKorisnika ?? this.idKorisnika,
+    idPrijave: idPrijave ?? this.idPrijave,
+    operacija: operacija ?? this.operacija,
+    problem: problem.present ? problem.value : this.problem,
+    napravljena: napravljena ?? this.napravljena,
+  );
+  RedOperacijaData copyWithCompanion(RedOperacijaCompanion data) {
+    return RedOperacijaData(
+      id: data.id.present ? data.id.value : this.id,
+      kljuc: data.kljuc.present ? data.kljuc.value : this.kljuc,
+      idKorisnika: data.idKorisnika.present
+          ? data.idKorisnika.value
+          : this.idKorisnika,
+      idPrijave: data.idPrijave.present ? data.idPrijave.value : this.idPrijave,
+      operacija: data.operacija.present ? data.operacija.value : this.operacija,
+      problem: data.problem.present ? data.problem.value : this.problem,
+      napravljena: data.napravljena.present
+          ? data.napravljena.value
+          : this.napravljena,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RedOperacijaData(')
+          ..write('id: $id, ')
+          ..write('kljuc: $kljuc, ')
+          ..write('idKorisnika: $idKorisnika, ')
+          ..write('idPrijave: $idPrijave, ')
+          ..write('operacija: $operacija, ')
+          ..write('problem: $problem, ')
+          ..write('napravljena: $napravljena')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kljuc,
+    idKorisnika,
+    idPrijave,
+    operacija,
+    problem,
+    napravljena,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RedOperacijaData &&
+          other.id == this.id &&
+          other.kljuc == this.kljuc &&
+          other.idKorisnika == this.idKorisnika &&
+          other.idPrijave == this.idPrijave &&
+          other.operacija == this.operacija &&
+          other.problem == this.problem &&
+          other.napravljena == this.napravljena);
+}
+
+class RedOperacijaCompanion extends UpdateCompanion<RedOperacijaData> {
+  final Value<int> id;
+  final Value<String> kljuc;
+  final Value<String> idKorisnika;
+  final Value<String> idPrijave;
+  final Value<String> operacija;
+  final Value<String?> problem;
+  final Value<DateTime> napravljena;
+  const RedOperacijaCompanion({
+    this.id = const Value.absent(),
+    this.kljuc = const Value.absent(),
+    this.idKorisnika = const Value.absent(),
+    this.idPrijave = const Value.absent(),
+    this.operacija = const Value.absent(),
+    this.problem = const Value.absent(),
+    this.napravljena = const Value.absent(),
+  });
+  RedOperacijaCompanion.insert({
+    this.id = const Value.absent(),
+    required String kljuc,
+    required String idKorisnika,
+    required String idPrijave,
+    required String operacija,
+    this.problem = const Value.absent(),
+    required DateTime napravljena,
+  }) : kljuc = Value(kljuc),
+       idKorisnika = Value(idKorisnika),
+       idPrijave = Value(idPrijave),
+       operacija = Value(operacija),
+       napravljena = Value(napravljena);
+  static Insertable<RedOperacijaData> custom({
+    Expression<int>? id,
+    Expression<String>? kljuc,
+    Expression<String>? idKorisnika,
+    Expression<String>? idPrijave,
+    Expression<String>? operacija,
+    Expression<String>? problem,
+    Expression<DateTime>? napravljena,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kljuc != null) 'kljuc': kljuc,
+      if (idKorisnika != null) 'id_korisnika': idKorisnika,
+      if (idPrijave != null) 'id_prijave': idPrijave,
+      if (operacija != null) 'operacija': operacija,
+      if (problem != null) 'problem': problem,
+      if (napravljena != null) 'napravljena': napravljena,
+    });
+  }
+
+  RedOperacijaCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kljuc,
+    Value<String>? idKorisnika,
+    Value<String>? idPrijave,
+    Value<String>? operacija,
+    Value<String?>? problem,
+    Value<DateTime>? napravljena,
+  }) {
+    return RedOperacijaCompanion(
+      id: id ?? this.id,
+      kljuc: kljuc ?? this.kljuc,
+      idKorisnika: idKorisnika ?? this.idKorisnika,
+      idPrijave: idPrijave ?? this.idPrijave,
+      operacija: operacija ?? this.operacija,
+      problem: problem ?? this.problem,
+      napravljena: napravljena ?? this.napravljena,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kljuc.present) {
+      map['kljuc'] = Variable<String>(kljuc.value);
+    }
+    if (idKorisnika.present) {
+      map['id_korisnika'] = Variable<String>(idKorisnika.value);
+    }
+    if (idPrijave.present) {
+      map['id_prijave'] = Variable<String>(idPrijave.value);
+    }
+    if (operacija.present) {
+      map['operacija'] = Variable<String>(operacija.value);
+    }
+    if (problem.present) {
+      map['problem'] = Variable<String>(problem.value);
+    }
+    if (napravljena.present) {
+      map['napravljena'] = Variable<DateTime>(napravljena.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RedOperacijaCompanion(')
+          ..write('id: $id, ')
+          ..write('kljuc: $kljuc, ')
+          ..write('idKorisnika: $idKorisnika, ')
+          ..write('idPrijave: $idPrijave, ')
+          ..write('operacija: $operacija, ')
+          ..write('problem: $problem, ')
+          ..write('napravljena: $napravljena')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LokalnaBaza extends GeneratedDatabase {
   _$LokalnaBaza(QueryExecutor e) : super(e);
   $LokalnaBazaManager get managers => $LokalnaBazaManager(this);
@@ -1134,6 +1599,7 @@ abstract class _$LokalnaBaza extends GeneratedDatabase {
   );
   late final $PrijavljeniKorisnikTable prijavljeniKorisnik =
       $PrijavljeniKorisnikTable(this);
+  late final $RedOperacijaTable redOperacija = $RedOperacijaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1143,6 +1609,7 @@ abstract class _$LokalnaBaza extends GeneratedDatabase {
     podaciStudenta,
     sacuvanePrijave,
     prijavljeniKorisnik,
+    redOperacija,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -1854,6 +2321,242 @@ typedef $$PrijavljeniKorisnikTableProcessedTableManager =
       PrijavljeniKorisnikData,
       PrefetchHooks Function()
     >;
+typedef $$RedOperacijaTableCreateCompanionBuilder =
+    RedOperacijaCompanion Function({
+      Value<int> id,
+      required String kljuc,
+      required String idKorisnika,
+      required String idPrijave,
+      required String operacija,
+      Value<String?> problem,
+      required DateTime napravljena,
+    });
+typedef $$RedOperacijaTableUpdateCompanionBuilder =
+    RedOperacijaCompanion Function({
+      Value<int> id,
+      Value<String> kljuc,
+      Value<String> idKorisnika,
+      Value<String> idPrijave,
+      Value<String> operacija,
+      Value<String?> problem,
+      Value<DateTime> napravljena,
+    });
+
+class $$RedOperacijaTableFilterComposer
+    extends Composer<_$LokalnaBaza, $RedOperacijaTable> {
+  $$RedOperacijaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kljuc => $composableBuilder(
+    column: $table.kljuc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idKorisnika => $composableBuilder(
+    column: $table.idKorisnika,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idPrijave => $composableBuilder(
+    column: $table.idPrijave,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operacija => $composableBuilder(
+    column: $table.operacija,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get problem => $composableBuilder(
+    column: $table.problem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get napravljena => $composableBuilder(
+    column: $table.napravljena,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RedOperacijaTableOrderingComposer
+    extends Composer<_$LokalnaBaza, $RedOperacijaTable> {
+  $$RedOperacijaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kljuc => $composableBuilder(
+    column: $table.kljuc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idKorisnika => $composableBuilder(
+    column: $table.idKorisnika,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idPrijave => $composableBuilder(
+    column: $table.idPrijave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operacija => $composableBuilder(
+    column: $table.operacija,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get problem => $composableBuilder(
+    column: $table.problem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get napravljena => $composableBuilder(
+    column: $table.napravljena,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RedOperacijaTableAnnotationComposer
+    extends Composer<_$LokalnaBaza, $RedOperacijaTable> {
+  $$RedOperacijaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kljuc =>
+      $composableBuilder(column: $table.kljuc, builder: (column) => column);
+
+  GeneratedColumn<String> get idKorisnika => $composableBuilder(
+    column: $table.idKorisnika,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get idPrijave =>
+      $composableBuilder(column: $table.idPrijave, builder: (column) => column);
+
+  GeneratedColumn<String> get operacija =>
+      $composableBuilder(column: $table.operacija, builder: (column) => column);
+
+  GeneratedColumn<String> get problem =>
+      $composableBuilder(column: $table.problem, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get napravljena => $composableBuilder(
+    column: $table.napravljena,
+    builder: (column) => column,
+  );
+}
+
+class $$RedOperacijaTableTableManager
+    extends
+        RootTableManager<
+          _$LokalnaBaza,
+          $RedOperacijaTable,
+          RedOperacijaData,
+          $$RedOperacijaTableFilterComposer,
+          $$RedOperacijaTableOrderingComposer,
+          $$RedOperacijaTableAnnotationComposer,
+          $$RedOperacijaTableCreateCompanionBuilder,
+          $$RedOperacijaTableUpdateCompanionBuilder,
+          (
+            RedOperacijaData,
+            BaseReferences<_$LokalnaBaza, $RedOperacijaTable, RedOperacijaData>,
+          ),
+          RedOperacijaData,
+          PrefetchHooks Function()
+        > {
+  $$RedOperacijaTableTableManager(_$LokalnaBaza db, $RedOperacijaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RedOperacijaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RedOperacijaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RedOperacijaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kljuc = const Value.absent(),
+                Value<String> idKorisnika = const Value.absent(),
+                Value<String> idPrijave = const Value.absent(),
+                Value<String> operacija = const Value.absent(),
+                Value<String?> problem = const Value.absent(),
+                Value<DateTime> napravljena = const Value.absent(),
+              }) => RedOperacijaCompanion(
+                id: id,
+                kljuc: kljuc,
+                idKorisnika: idKorisnika,
+                idPrijave: idPrijave,
+                operacija: operacija,
+                problem: problem,
+                napravljena: napravljena,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kljuc,
+                required String idKorisnika,
+                required String idPrijave,
+                required String operacija,
+                Value<String?> problem = const Value.absent(),
+                required DateTime napravljena,
+              }) => RedOperacijaCompanion.insert(
+                id: id,
+                kljuc: kljuc,
+                idKorisnika: idKorisnika,
+                idPrijave: idPrijave,
+                operacija: operacija,
+                problem: problem,
+                napravljena: napravljena,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RedOperacijaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LokalnaBaza,
+      $RedOperacijaTable,
+      RedOperacijaData,
+      $$RedOperacijaTableFilterComposer,
+      $$RedOperacijaTableOrderingComposer,
+      $$RedOperacijaTableAnnotationComposer,
+      $$RedOperacijaTableCreateCompanionBuilder,
+      $$RedOperacijaTableUpdateCompanionBuilder,
+      (
+        RedOperacijaData,
+        BaseReferences<_$LokalnaBaza, $RedOperacijaTable, RedOperacijaData>,
+      ),
+      RedOperacijaData,
+      PrefetchHooks Function()
+    >;
 
 class $LokalnaBazaManager {
   final _$LokalnaBaza _db;
@@ -1866,4 +2569,6 @@ class $LokalnaBazaManager {
       $$SacuvanePrijaveTableTableManager(_db, _db.sacuvanePrijave);
   $$PrijavljeniKorisnikTableTableManager get prijavljeniKorisnik =>
       $$PrijavljeniKorisnikTableTableManager(_db, _db.prijavljeniKorisnik);
+  $$RedOperacijaTableTableManager get redOperacija =>
+      $$RedOperacijaTableTableManager(_db, _db.redOperacija);
 }

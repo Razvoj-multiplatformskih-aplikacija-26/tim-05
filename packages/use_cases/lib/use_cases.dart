@@ -9,6 +9,7 @@ export 'src/ports/slanje_operacija.dart';
 export 'src/ports/student_repository.dart';
 export 'src/pregled_podataka.dart';
 export 'src/pregled_uz_izvor.dart';
+export 'src/pravilo_ponavljanja.dart';
 export 'src/promena_stanja.dart';
 export 'src/sat.dart';
 export 'src/sesije.dart';

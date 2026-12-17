@@ -13,6 +13,7 @@ import '../widgeti/oznaka_drzave.dart';
 import '../widgeti/zaglavlje.dart';
 import '../widgeti/kontrole_laznih_podataka.dart';
 import '../widgeti/odjava.dart';
+import '../widgeti/oznaka_stanja_prijave.dart';
 import '../widgeti/potrebna_prijava.dart';
 
 class ProfilEkran extends StatelessWidget {
@@ -427,7 +428,7 @@ class _KarticaPrijave extends StatelessWidget {
                       ],
                     ),
                   ),
-                  OznakaStanja(stanje: prijava.stanje),
+                  OznakaStanjaPrijave(prijava: prijava),
                 ],
               ),
               const SizedBox(height: 10),

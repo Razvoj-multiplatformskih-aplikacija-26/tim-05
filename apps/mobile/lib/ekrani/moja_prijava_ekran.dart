@@ -8,6 +8,7 @@ import 'package:ui/ui.dart';
 
 import '../widgeti/nije_pronadjeno.dart';
 import '../widgeti/oznaka_drzave.dart';
+import '../widgeti/oznaka_stanja_prijave.dart';
 import '../widgeti/potrebna_prijava.dart';
 import '../widgeti/zaglavlje.dart';
 import '../widgeti/traka_veze.dart';
@@ -228,7 +229,7 @@ class _MojaPrijava extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  OznakaStanja(stanje: stanje),
+                  OznakaStanjaPrijave(prijava: prijava),
                 ],
               ),
             ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:api_contract/api_contract.dart';
 import 'package:api_mapping/api_mapping.dart';
@@ -10,25 +11,42 @@ import 'package:use_cases/use_cases.dart';
 
 import 'lokalna_baza.dart';
 
-
-final class LokalniIzvorPregleda implements IzvorPregleda {
-  LokalniIzvorPregleda({required this.baza, required this.ucitajPregled, required this.sat});
+final class LokalniIzvorPregleda implements IzvorPregleda, PrijavaRepository {
+  LokalniIzvorPregleda({
+    required this.baza,
+    required this.ucitajPregled,
+    required this.server,
+    required this.slanje,
+    required this.sat,
+    Random? slucajno,
+  }) : _slucajno = slucajno ?? Random.secure();
 
   final LokalnaBaza baza;
 
   final UcitajPregled ucitajPregled;
+
+  final PrijavaRepository server;
+
+  final SlanjeOperacija slanje;
   final Sat sat;
+  final Random _slucajno;
 
   static const _javno = 'javno';
 
   final _kvarovi = <IdKorisnika?, Object>{};
   final _promeneKvara = StreamController<IdKorisnika?>.broadcast();
   final _uToku = <IdKorisnika?, Future<void>>{};
+  Future<void>? _slanjeUToku;
+  var _posaljiPonovo = false;
+
+  // pregled
 
   @override
   Stream<SnimakPregleda?> prati(Korisnik? ko) {
     final kljuc = ko?.id;
-    return _izBaze(ko).combineLatest(_kvarZa(kljuc), (snimak, kvar) => snimak?.copyWith(kvarVeze: () => kvar));
+    return _izBaze(ko)
+        .combineLatest(_red(ko).watch(), (snimak, red) => (snimak, red))
+        .combineLatest(_kvarZa(kljuc), (sr, kvar) => _saRedom(sr.$1, sr.$2)?.copyWith(kvarVeze: () => kvar));
   }
 
   @override
@@ -40,7 +58,8 @@ final class LokalniIzvorPregleda implements IzvorPregleda {
   }
 
   @override
-  Future<void> potvrdiOdbijanje(String kljuc) async {}
+  Future<void> potvrdiOdbijanje(String kljuc) =>
+      (baza.delete(baza.redOperacija)..where((o) => o.kljuc.equals(kljuc) & o.problem.isNotNull())).go();
 
   Future<void> _osvezi(Korisnik? ko) async {
     final kljuc = ko?.id;
@@ -53,7 +72,211 @@ final class LokalniIzvorPregleda implements IzvorPregleda {
     }
     await _upisi(ko, podaci);
     _postaviKvar(kljuc, null);
+    // Veza radi: red šalje bez akcije korisnika.
+    await posalji();
   }
+
+  // prijave (PrijavaRepository)
+
+  @override
+  Future<Prijava?> prijava(IdPrijave id) async {
+    final red = await (baza.select(baza.sacuvanePrijave)..where((p) => p.id.equals(id.vrednost))).getSingleOrNull();
+    if (red == null) return server.prijava(id);
+    return PrijavaDto.fromJson(_objekat(red.sadrzaj)).toDomain();
+  }
+
+  @override
+  Future<Rezultat<Prijava>> sacuvaj(Prijava nova, {required StanjePrijave iz}) async {
+    if (nova.stanje is! Povucena || iz is Prihvacena) return server.sacuvaj(nova, iz: iz);
+    await baza.transaction(() async {
+      final ko = await _zapamceni();
+      if (ko == null) {
+        throw const GreskaRepozitorijuma('Niko nije prijavljen', vrsta: VrstaKvara.sesijaIstekla);
+      }
+      await _sacuvajPrijavu(nova);
+      await baza
+          .into(baza.redOperacija)
+          .insert(
+            RedOperacijaCompanion.insert(
+              kljuc: _noviKljuc(),
+              idKorisnika: ko,
+              idPrijave: nova.id.vrednost,
+              operacija: jsonEncode(_uJson(PovlacenjePrijave(nova.id))),
+              napravljena: sat.sada(),
+            ),
+          );
+    });
+    unawaited(posalji());
+    return Uspeh(nova);
+  }
+
+  @override
+  Future<List<Prijava>> prijaveStudenta(IdKorisnika idStudenta) => server.prijaveStudenta(idStudenta);
+
+  @override
+  Future<List<Prijava>> prijaveNaPonudeUniverziteta(IdUniverziteta idUniverziteta) =>
+      server.prijaveNaPonudeUniverziteta(idUniverziteta);
+
+  @override
+  Future<Rezultat<Prijava>> napravi(Prijava nova) => server.napravi(nova);
+
+  @override
+  Future<Rezultat<List<Prijava>>> potvrdiMesto(Prijava potvrdjena, {required List<Prijava> povucene}) =>
+      server.potvrdiMesto(potvrdjena, povucene: povucene);
+
+  @override
+  Future<void> obrisi(IdPrijave id) => server.obrisi(id);
+
+  // red
+
+  Future<void> posalji() {
+    _posaljiPonovo = _slanjeUToku != null;
+    return _slanjeUToku ??= _posaljiSve().whenComplete(() {
+      _slanjeUToku = null;
+    });
+  }
+
+  Future<void> _posaljiSve() async {
+    do {
+      _posaljiPonovo = false;
+      while (await _posaljiSledecu()) {}
+    } while (_posaljiPonovo);
+  }
+
+  Future<bool> _posaljiSledecu() async {
+    final ko = await _zapamceni();
+    if (ko == null) return false;
+    final sledeca =
+        await (baza.select(baza.redOperacija)
+              ..where((o) => o.idKorisnika.equals(ko) & o.problem.isNull())
+              ..orderBy([(o) => OrderingTerm.asc(o.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (sledeca == null) return false;
+    final Rezultat<Prijava> odgovor;
+    try {
+      odgovor = await slanje.posalji(_izJsona(_objekat(sledeca.operacija)), kljuc: sledeca.kljuc);
+    } on Exception catch (kvar) {
+      if (odlukaPosleKvara(kvar) == OdlukaReda.odbijena) {
+        await _odbij(sledeca, ProblemDto(status: 400, code: 'refused', title: '$kvar'));
+        return true;
+      }
+      // Ponovo ili staje: operacija ostaje prva u redu, a slanje se nastavlja pri sledećoj prilici.
+      return false;
+    }
+    if (odlukaPosleOdgovora(odgovor) == OdlukaReda.primljena) {
+      final prijava = odgovor.vrednostIliNull!;
+      await baza.transaction(() async {
+        await (baza.delete(baza.redOperacija)..where((o) => o.id.equals(sledeca.id))).go();
+        if (!(await _cekaju()).contains(prijava.id.vrednost)) await _sacuvajPrijavu(prijava);
+      });
+    } else {
+      await _odbij(sledeca, odgovor.greskaIliNull!.toProblem());
+    }
+    return true;
+  }
+
+  Future<void> _odbij(RedOperacijaData operacija, ProblemDto problem) async {
+    await (baza.update(baza.redOperacija)..where((o) => o.id.equals(operacija.id))).write(
+      RedOperacijaCompanion(problem: Value(jsonEncode(problem.toJson()))),
+    );
+    try {
+      final naServeru = await server.prijava(IdPrijave(operacija.idPrijave));
+      if (naServeru != null) await _sacuvajPrijavu(naServeru);
+    } on GreskaRepozitorijuma {
+      // Sledeće osvežavanje donosi stanje sa servera.
+    }
+  }
+
+  SimpleSelectStatement<$RedOperacijaTable, RedOperacijaData> _red(Korisnik? ko) => baza.select(baza.redOperacija)
+    ..where((o) => o.idKorisnika.equals(ko?.id.vrednost ?? ''))
+    ..orderBy([(o) => OrderingTerm.asc(o.id)]);
+
+  Future<Set<String>> _cekaju() async => {
+    for (final o in await (baza.select(baza.redOperacija)..where((o) => o.problem.isNull())).get()) o.idPrijave,
+  };
+
+  SnimakPregleda? _saRedom(SnimakPregleda? snimak, List<RedOperacijaData> red) {
+    if (snimak == null) return null;
+    return SnimakPregleda(
+      snimak.podaci,
+      osvezeno: snimak.osvezeno,
+      cekaSlanje: {
+        for (final o in red)
+          if (o.problem == null) IdPrijave(o.idPrijave),
+      },
+      odbijene: [
+        for (final o in red)
+          if (o.problem case final problem?)
+            OdbijenaOperacija(
+              kljuc: o.kljuc,
+              operacija: _izJsona(_objekat(o.operacija)),
+              razlog: ProblemDto.fromJson(_objekat(problem)).toDomainError(),
+            ),
+      ],
+    );
+  }
+
+  String _noviKljuc() {
+    final bajtovi = [for (var i = 0; i < 16; i++) _slucajno.nextInt(256)];
+    bajtovi[6] = (bajtovi[6] & 0x0f) | 0x40;
+    bajtovi[8] = (bajtovi[8] & 0x3f) | 0x80;
+    final hex = [for (final b in bajtovi) b.toRadixString(16).padLeft(2, '0')].join();
+    return [
+      hex.substring(0, 8),
+      hex.substring(8, 12),
+      hex.substring(12, 16),
+      hex.substring(16, 20),
+      hex.substring(20),
+    ].join('-');
+  }
+
+  static Map<String, Object?> _uJson(OperacijaPrijave operacija) => switch (operacija) {
+    PovlacenjePrijave(:final idPrijave) => {'vrsta': 'povlacenje', 'idPrijave': idPrijave.vrednost},
+    NoviNacrt(:final idPrijave, :final idPonude, :final pismo, :final napomena) => {
+      'vrsta': 'noviNacrt',
+      'idPrijave': idPrijave.vrednost,
+      'idPonude': idPonude.vrednost,
+      'pismo': pismo.tekst,
+      'napomena': ?napomena,
+    },
+    IzmenaNacrta(:final idPrijave, :final pismo, :final napomena) => {
+      'vrsta': 'izmenaNacrta',
+      'idPrijave': idPrijave.vrednost,
+      'pismo': pismo.tekst,
+      'napomena': ?napomena,
+    },
+  };
+
+  static OperacijaPrijave _izJsona(Map<String, Object?> json) {
+    final id = IdPrijave(json['idPrijave']! as String);
+    MotivacionoPismo pismo() => MotivacionoPismo.proveri(json['pismo']! as String).vrednostIliNull!;
+    return switch (json['vrsta']) {
+      'povlacenje' => PovlacenjePrijave(id),
+      'noviNacrt' => NoviNacrt(
+        id,
+        idPonude: IdPonude(json['idPonude']! as String),
+        pismo: pismo(),
+        napomena: json['napomena'] as String?,
+      ),
+      'izmenaNacrta' => IzmenaNacrta(id, pismo: pismo(), napomena: json['napomena'] as String?),
+      final vrsta => throw FormatException('Nepoznata operacija u redu', vrsta),
+    };
+  }
+
+  // baza
+
+  Future<String?> _zapamceni() async => (await baza.select(baza.prijavljeniKorisnik).getSingleOrNull())?.id;
+
+  Future<void> _sacuvajPrijavu(Prijava prijava) => baza
+      .into(baza.sacuvanePrijave)
+      .insertOnConflictUpdate(
+        SacuvanePrijaveCompanion.insert(
+          id: prijava.id.vrednost,
+          idStudenta: prijava.idStudenta.vrednost,
+          sadrzaj: jsonEncode(prijava.toDto().toJson()),
+        ),
+      );
 
   Future<void> _upisi(Korisnik? ko, PregledPodataka podaci) => baza.transaction(() async {
     final sada = sat.sada();
@@ -82,19 +305,28 @@ final class LokalniIzvorPregleda implements IzvorPregleda {
             osvezeno: sada,
           ),
         );
+    final cekaju = await _cekaju();
+    final naTelefonu = {
+      for (final p in await (baza.select(baza.sacuvanePrijave)..where((p) => p.idStudenta.equals(idStudenta))).get())
+        p.id,
+    };
     final prijave = podaci.mojePrijave;
     await (baza.delete(baza.sacuvanePrijave)..where(
-          (p) => p.idStudenta.equals(idStudenta) & p.id.isNotIn([for (final prijava in prijave) prijava.id.vrednost]),
+          (p) =>
+              p.idStudenta.equals(idStudenta) &
+              p.id.isNotIn([for (final prijava in prijave) prijava.id.vrednost]) &
+              p.id.isNotIn(cekaju),
         ))
         .go();
     await baza.batch(
       (b) => b.insertAllOnConflictUpdate(baza.sacuvanePrijave, [
         for (final prijava in prijave)
-          SacuvanePrijaveCompanion.insert(
-            id: prijava.id.vrednost,
-            idStudenta: idStudenta,
-            sadrzaj: jsonEncode(prijava.toDto().toJson()),
-          ),
+          if (!cekaju.contains(prijava.id.vrednost) || !naTelefonu.contains(prijava.id.vrednost))
+            SacuvanePrijaveCompanion.insert(
+              id: prijava.id.vrednost,
+              idStudenta: idStudenta,
+              sadrzaj: jsonEncode(prijava.toDto().toJson()),
+            ),
       ]),
     );
   });
