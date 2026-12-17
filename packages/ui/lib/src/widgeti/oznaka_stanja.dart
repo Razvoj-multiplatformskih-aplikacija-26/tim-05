@@ -5,9 +5,11 @@ import '../tekst/format.dart';
 import '../tema/tema.dart';
 
 class OznakaStanja extends StatelessWidget {
-  const OznakaStanja({super.key, required this.stanje});
+  const OznakaStanja({super.key, required this.stanje, this.cekaSlanje = false});
 
   final StanjePrijave stanje;
+
+  final bool cekaSlanje;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +18,7 @@ class OznakaStanja extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(color: boje.pozadina, borderRadius: BorderRadius.circular(10)),
       child: Text(
-        nazivStanja(stanje),
+        cekaSlanje ? '${nazivStanja(stanje)} · čeka slanje' : nazivStanja(stanje),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: boje.tekst, letterSpacing: 0),
       ),
     );

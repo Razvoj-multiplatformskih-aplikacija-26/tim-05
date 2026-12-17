@@ -8,6 +8,7 @@ import 'package:ui/ui.dart';
 
 import '../widgeti/nije_pronadjeno.dart';
 import '../widgeti/oznaka_drzave.dart';
+import '../widgeti/oznaka_stanja_prijave.dart';
 import '../widgeti/potrebna_prijava.dart';
 import '../widgeti/zaglavlje.dart';
 import '../widgeti/traka_veze.dart';
@@ -55,8 +56,14 @@ class MojaPrijavaEkran extends StatelessWidget {
         return;
       case AkcijaOdbijena(:final greska):
         poruka = greska.poruka;
-      case AkcijaNeuspela(:final uzrok):
-        poruka = 'Radnja nije uspela. ${porukaKvara(uzrok)}';
+      case AkcijaNeuspela(:final uzrok, :final akcija):
+        final kvar = switch (akcija) {
+          PotvrdaMestaZatrazena() => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.potvrdaMesta),
+          OdbijanjeMestaZatrazeno() => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.odbijanjeMesta),
+          BrisanjeZatrazeno() => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.brisanjePrijave),
+          _ => porukaKvara(uzrok),
+        };
+        poruka = 'Radnja nije uspela. $kvar';
     }
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(poruka)));
@@ -222,7 +229,7 @@ class _MojaPrijava extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  OznakaStanja(stanje: stanje),
+                  OznakaStanjaPrijave(prijava: prijava),
                 ],
               ),
             ),

@@ -12,6 +12,8 @@ import '../widgeti/isprekidana_linija.dart';
 import '../widgeti/oznaka_drzave.dart';
 import '../widgeti/zaglavlje.dart';
 import '../widgeti/kontrole_laznih_podataka.dart';
+import '../widgeti/odjava.dart';
+import '../widgeti/oznaka_stanja_prijave.dart';
 import '../widgeti/potrebna_prijava.dart';
 
 class ProfilEkran extends StatelessWidget {
@@ -71,7 +73,7 @@ class _Profil extends StatelessWidget {
                 child: _Zaglavlje(
                   student: student,
                   naUredi: () => context.push('/profil/uredi'),
-                  naOdjavu: () => context.read<SesijaBloc>().add(const OdjavaZatrazena()),
+                  naOdjavu: () => odjaviSe(context, stanje),
                   meni: KontroleLaznihPodataka(
                     naPrazanOdgovor: (baza) => baza.prazneListePrijava = 1,
                     naPonovnoUcitavanje: () => bloc.add(const ProfilZatrazen()),
@@ -426,7 +428,7 @@ class _KarticaPrijave extends StatelessWidget {
                       ],
                     ),
                   ),
-                  OznakaStanja(stanje: prijava.stanje),
+                  OznakaStanjaPrijave(prijava: prijava),
                 ],
               ),
               const SizedBox(height: 10),

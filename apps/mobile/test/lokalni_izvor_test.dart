@@ -10,6 +10,8 @@ import 'package:mobile/podaci/lokalno/lokalna_baza.dart';
 import 'package:mobile/podaci/lokalno/lokalni_izvor_pregleda.dart';
 import 'package:use_cases/use_cases.dart';
 
+import 'test_slanje.dart';
+
 final sat = FiksniSat(DateTime(2026, 12, 12, 9, 30));
 
 final andrejeve = [
@@ -17,9 +19,11 @@ final andrejeve = [
     if (p.idStudenta == pocetniKorisnik.id) p,
 ];
 
-LokalniIzvorPregleda izvorNad(LokalnaBaza baza, LaznaBaza server) => LokalniIzvorPregleda(
+LokalniIzvorPregleda izvorNad(LokalnaBaza baza, LaznaBaza server, {SlanjeOperacija? slanje}) => LokalniIzvorPregleda(
   baza: baza,
   ucitajPregled: UcitajPregled(ponude: server, prijave: server, studenti: server, sat: sat),
+  server: server,
+  slanje: slanje ?? TestSlanje(),
   sat: sat,
 );
 

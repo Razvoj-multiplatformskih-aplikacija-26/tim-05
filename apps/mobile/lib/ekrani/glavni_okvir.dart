@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui/ui.dart';
 
+import '../widgeti/odbijene_operacije.dart';
 import '../widgeti/traka_veze.dart';
 
 class GlavniOkvir extends StatelessWidget {
@@ -23,6 +24,7 @@ class GlavniOkvir extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const OdbijeneOperacije(),            
             const TrakaVeze(),
             SafeArea(
               top: false,

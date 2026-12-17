@@ -36,6 +36,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     on<PovlacenjeZatrazeno>(
       (dogadjaj, emit) => _izvrsi<Prijava>(
         emit,
+        dogadjaj: dogadjaj,
         id: dogadjaj.id,
         akcija: (ko) => povuciPrijavu(ko: ko, id: dogadjaj.id),
         uspeh: (_) => const PrijavaPovucena(),
@@ -44,6 +45,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     on<PotvrdaMestaZatrazena>(
       (dogadjaj, emit) => _izvrsi<List<Prijava>>(
         emit,
+        dogadjaj: dogadjaj,
         id: dogadjaj.id,
         akcija: (ko) => potvrdiMesto(ko: ko, id: dogadjaj.id),
         uspeh: (izmenjene) => MestoPotvrdjeno(brojPovucenih: izmenjene.length - 1),
@@ -52,6 +54,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     on<OdbijanjeMestaZatrazeno>(
       (dogadjaj, emit) => _izvrsi<Prijava>(
         emit,
+        dogadjaj: dogadjaj,
         id: dogadjaj.id,
         akcija: (ko) => odbijMesto(ko: ko, id: dogadjaj.id),
         uspeh: (_) => const MestoOdbijeno(),
@@ -60,6 +63,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     on<BrisanjeZatrazeno>(
       (dogadjaj, emit) => _izvrsi<Prijava>(
         emit,
+        dogadjaj: dogadjaj,
         id: dogadjaj.id,
         akcija: (ko) => obrisiPrijavu(ko: ko, id: dogadjaj.id),
         uspeh: (_) => const PrijavaObrisana(),
@@ -68,6 +72,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
     on<ProfilIzmenjen>(
       (dogadjaj, emit) => _izvrsi<Student>(
         emit,
+        dogadjaj: dogadjaj,
         akcija: (ko) => sacuvajProfil(ko: ko, student: dogadjaj.student),
         uspeh: (_) => const ProfilSacuvan(),
       ),
@@ -133,6 +138,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
 
   Future<void> _izvrsi<T>(
     Emitter<ProfilStanje> emit, {
+    required ProfilDogadjaj dogadjaj,
     IdPrijave? id,
     required Future<Rezultat<T>> Function(Korisnik ko) akcija,
     required ProfilObavestenje Function(T vrednost) uspeh,
@@ -148,7 +154,7 @@ final class ProfilBloc extends Bloc<ProfilDogadjaj, ProfilStanje> {
         Neuspeh(:final greska) => AkcijaOdbijena(greska),
       };
     } on Exception catch (uzrok) {
-      _zavrsi(emit, AkcijaNeuspela(uzrok));
+      _zavrsi(emit, AkcijaNeuspela(uzrok, akcija: dogadjaj));
       return;
     }
     _zavrsi(emit, obavestenje);

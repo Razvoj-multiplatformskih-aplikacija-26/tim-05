@@ -147,10 +147,12 @@ final class AkcijaOdbijena extends ProfilObavestenje {
 }
 
 final class AkcijaNeuspela extends ProfilObavestenje {
-  const AkcijaNeuspela(this.uzrok);
+  const AkcijaNeuspela(this.uzrok, {this.akcija});
 
   final Object uzrok;
 
+  final ProfilDogadjaj? akcija;
+
   @override
-  List<Object?> get props => [uzrok];
+  List<Object?> get props => [uzrok, akcija];
 }
