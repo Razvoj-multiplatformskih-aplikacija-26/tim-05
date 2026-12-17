@@ -6,6 +6,7 @@ import 'podaci/lazna_baza.dart';
 import 'podaci/lazne_sesije.dart';
 import 'podaci/lazni_podaci.dart';
 import 'podaci/lokalno/lokalna_baza.dart';
+import 'podaci/lokalno/lokalne_sesije.dart';
 import 'podaci/lokalno/lokalni_izvor_pregleda.dart';
 import 'podaci/prazna_baza.dart';
 
@@ -46,14 +47,15 @@ final class ZavisnostiAplikacije {
     final ponude = HttpPonudaRepository(api);
     final prijave = HttpPrijavaRepository(api);
     final studenti = HttpStudentRepository(api);
+    final baza = LokalnaBaza(driftDatabase(name: 'erasmusgo'));
     return ZavisnostiAplikacije(
       sat: sat,
       ponude: ponude,
       prijave: prijave,
       studenti: studenti,
-      sesije: HttpSesijaRepository(api),
+      sesije: LokalneSesije(server: HttpSesijaRepository(api), baza: baza),
       izvor: LokalniIzvorPregleda(
-        baza: LokalnaBaza(driftDatabase(name: 'erasmusgo')),
+        baza: baza,
         ucitajPregled: UcitajPregled(ponude: ponude, prijave: prijave, studenti: studenti, sat: sat),
         sat: sat,
       ),

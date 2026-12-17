@@ -26,7 +26,8 @@ class PonudaEkran extends StatelessWidget {
     final poruka = switch (obavestenje) {
       PonudaSacuvana() => 'Ponuda je sačuvana.',
       PonudaUklonjena() => 'Ponuda je uklonjena iz sačuvanih.',
-      CuvanjePonudeNeuspelo(:final uzrok) => 'Čuvanje ponude nije uspelo. ${porukaKvara(uzrok)}',
+      CuvanjePonudeNeuspelo(:final uzrok) =>
+        'Čuvanje ponude nije uspelo. ${porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.cuvanjePonude)}',
       null => null,
     };
     if (poruka == null) return;

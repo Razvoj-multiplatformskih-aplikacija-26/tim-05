@@ -22,7 +22,6 @@ class PodaciStudenta extends Table {
   Set<Column<Object>> get primaryKey => {idStudenta};
 }
 
-
 class SacuvanePrijave extends Table {
   TextColumn get id => text()();
   TextColumn get idStudenta => text()();
@@ -32,10 +31,31 @@ class SacuvanePrijave extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [JavniPodaci, PodaciStudenta, SacuvanePrijave])
+class PrijavljeniKorisnik extends Table {
+  TextColumn get id => text()();
+  TextColumn get sadrzaj => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [JavniPodaci, PodaciStudenta, SacuvanePrijave, PrijavljeniKorisnik])
 class LokalnaBaza extends _$LokalnaBaza {
   LokalnaBaza(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, od, doVerzije) async {
+      if (od < 2) await migrator.createTable(prijavljeniKorisnik);
+    },
+  );
+
+  Future<void> obrisiPodatkePrijave() => transaction(() async {
+    await delete(podaciStudenta).go();
+    await delete(sacuvanePrijave).go();
+    await delete(prijavljeniKorisnik).go();
+  });
 }

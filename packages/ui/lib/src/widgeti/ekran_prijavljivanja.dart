@@ -83,7 +83,7 @@ class _FormaState extends State<_Forma> {
     final uToku = stanje is PrijavljivanjeUToku;
     final poruka = switch (stanje) {
       PrijavljivanjeOdbijeno() => EkranPrijavljivanja.porukaPogresnihPodataka,
-      PrijavljivanjeNeuspelo(:final uzrok) => porukaKvara(uzrok),
+      PrijavljivanjeNeuspelo(:final uzrok) => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.prijavaNaNalog),
       _ => switch (widget.razlog) {
         RazlogOdjave.pogresnaAplikacija => widget.porukaPogresneAplikacije,
         RazlogOdjave.istekla => porukaSesijaIstekla,

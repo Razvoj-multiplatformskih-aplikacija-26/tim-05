@@ -909,6 +909,221 @@ class SacuvanePrijaveCompanion extends UpdateCompanion<SacuvanePrijaveData> {
   }
 }
 
+class $PrijavljeniKorisnikTable extends PrijavljeniKorisnik
+    with TableInfo<$PrijavljeniKorisnikTable, PrijavljeniKorisnikData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PrijavljeniKorisnikTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sadrzajMeta = const VerificationMeta(
+    'sadrzaj',
+  );
+  @override
+  late final GeneratedColumn<String> sadrzaj = GeneratedColumn<String>(
+    'sadrzaj',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, sadrzaj];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'prijavljeni_korisnik';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PrijavljeniKorisnikData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('sadrzaj')) {
+      context.handle(
+        _sadrzajMeta,
+        sadrzaj.isAcceptableOrUnknown(data['sadrzaj']!, _sadrzajMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sadrzajMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PrijavljeniKorisnikData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PrijavljeniKorisnikData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sadrzaj: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sadrzaj'],
+      )!,
+    );
+  }
+
+  @override
+  $PrijavljeniKorisnikTable createAlias(String alias) {
+    return $PrijavljeniKorisnikTable(attachedDatabase, alias);
+  }
+}
+
+class PrijavljeniKorisnikData extends DataClass
+    implements Insertable<PrijavljeniKorisnikData> {
+  final String id;
+  final String sadrzaj;
+  const PrijavljeniKorisnikData({required this.id, required this.sadrzaj});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['sadrzaj'] = Variable<String>(sadrzaj);
+    return map;
+  }
+
+  PrijavljeniKorisnikCompanion toCompanion(bool nullToAbsent) {
+    return PrijavljeniKorisnikCompanion(id: Value(id), sadrzaj: Value(sadrzaj));
+  }
+
+  factory PrijavljeniKorisnikData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PrijavljeniKorisnikData(
+      id: serializer.fromJson<String>(json['id']),
+      sadrzaj: serializer.fromJson<String>(json['sadrzaj']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sadrzaj': serializer.toJson<String>(sadrzaj),
+    };
+  }
+
+  PrijavljeniKorisnikData copyWith({String? id, String? sadrzaj}) =>
+      PrijavljeniKorisnikData(
+        id: id ?? this.id,
+        sadrzaj: sadrzaj ?? this.sadrzaj,
+      );
+  PrijavljeniKorisnikData copyWithCompanion(PrijavljeniKorisnikCompanion data) {
+    return PrijavljeniKorisnikData(
+      id: data.id.present ? data.id.value : this.id,
+      sadrzaj: data.sadrzaj.present ? data.sadrzaj.value : this.sadrzaj,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrijavljeniKorisnikData(')
+          ..write('id: $id, ')
+          ..write('sadrzaj: $sadrzaj')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, sadrzaj);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PrijavljeniKorisnikData &&
+          other.id == this.id &&
+          other.sadrzaj == this.sadrzaj);
+}
+
+class PrijavljeniKorisnikCompanion
+    extends UpdateCompanion<PrijavljeniKorisnikData> {
+  final Value<String> id;
+  final Value<String> sadrzaj;
+  final Value<int> rowid;
+  const PrijavljeniKorisnikCompanion({
+    this.id = const Value.absent(),
+    this.sadrzaj = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PrijavljeniKorisnikCompanion.insert({
+    required String id,
+    required String sadrzaj,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sadrzaj = Value(sadrzaj);
+  static Insertable<PrijavljeniKorisnikData> custom({
+    Expression<String>? id,
+    Expression<String>? sadrzaj,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sadrzaj != null) 'sadrzaj': sadrzaj,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PrijavljeniKorisnikCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sadrzaj,
+    Value<int>? rowid,
+  }) {
+    return PrijavljeniKorisnikCompanion(
+      id: id ?? this.id,
+      sadrzaj: sadrzaj ?? this.sadrzaj,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sadrzaj.present) {
+      map['sadrzaj'] = Variable<String>(sadrzaj.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrijavljeniKorisnikCompanion(')
+          ..write('id: $id, ')
+          ..write('sadrzaj: $sadrzaj, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LokalnaBaza extends GeneratedDatabase {
   _$LokalnaBaza(QueryExecutor e) : super(e);
   $LokalnaBazaManager get managers => $LokalnaBazaManager(this);
@@ -917,6 +1132,8 @@ abstract class _$LokalnaBaza extends GeneratedDatabase {
   late final $SacuvanePrijaveTable sacuvanePrijave = $SacuvanePrijaveTable(
     this,
   );
+  late final $PrijavljeniKorisnikTable prijavljeniKorisnik =
+      $PrijavljeniKorisnikTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -925,6 +1142,7 @@ abstract class _$LokalnaBaza extends GeneratedDatabase {
     javniPodaci,
     podaciStudenta,
     sacuvanePrijave,
+    prijavljeniKorisnik,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -1477,6 +1695,165 @@ typedef $$SacuvanePrijaveTableProcessedTableManager =
       SacuvanePrijaveData,
       PrefetchHooks Function()
     >;
+typedef $$PrijavljeniKorisnikTableCreateCompanionBuilder =
+    PrijavljeniKorisnikCompanion Function({
+      required String id,
+      required String sadrzaj,
+      Value<int> rowid,
+    });
+typedef $$PrijavljeniKorisnikTableUpdateCompanionBuilder =
+    PrijavljeniKorisnikCompanion Function({
+      Value<String> id,
+      Value<String> sadrzaj,
+      Value<int> rowid,
+    });
+
+class $$PrijavljeniKorisnikTableFilterComposer
+    extends Composer<_$LokalnaBaza, $PrijavljeniKorisnikTable> {
+  $$PrijavljeniKorisnikTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sadrzaj => $composableBuilder(
+    column: $table.sadrzaj,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PrijavljeniKorisnikTableOrderingComposer
+    extends Composer<_$LokalnaBaza, $PrijavljeniKorisnikTable> {
+  $$PrijavljeniKorisnikTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sadrzaj => $composableBuilder(
+    column: $table.sadrzaj,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PrijavljeniKorisnikTableAnnotationComposer
+    extends Composer<_$LokalnaBaza, $PrijavljeniKorisnikTable> {
+  $$PrijavljeniKorisnikTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sadrzaj =>
+      $composableBuilder(column: $table.sadrzaj, builder: (column) => column);
+}
+
+class $$PrijavljeniKorisnikTableTableManager
+    extends
+        RootTableManager<
+          _$LokalnaBaza,
+          $PrijavljeniKorisnikTable,
+          PrijavljeniKorisnikData,
+          $$PrijavljeniKorisnikTableFilterComposer,
+          $$PrijavljeniKorisnikTableOrderingComposer,
+          $$PrijavljeniKorisnikTableAnnotationComposer,
+          $$PrijavljeniKorisnikTableCreateCompanionBuilder,
+          $$PrijavljeniKorisnikTableUpdateCompanionBuilder,
+          (
+            PrijavljeniKorisnikData,
+            BaseReferences<
+              _$LokalnaBaza,
+              $PrijavljeniKorisnikTable,
+              PrijavljeniKorisnikData
+            >,
+          ),
+          PrijavljeniKorisnikData,
+          PrefetchHooks Function()
+        > {
+  $$PrijavljeniKorisnikTableTableManager(
+    _$LokalnaBaza db,
+    $PrijavljeniKorisnikTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PrijavljeniKorisnikTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PrijavljeniKorisnikTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PrijavljeniKorisnikTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sadrzaj = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PrijavljeniKorisnikCompanion(
+                id: id,
+                sadrzaj: sadrzaj,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sadrzaj,
+                Value<int> rowid = const Value.absent(),
+              }) => PrijavljeniKorisnikCompanion.insert(
+                id: id,
+                sadrzaj: sadrzaj,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PrijavljeniKorisnikTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LokalnaBaza,
+      $PrijavljeniKorisnikTable,
+      PrijavljeniKorisnikData,
+      $$PrijavljeniKorisnikTableFilterComposer,
+      $$PrijavljeniKorisnikTableOrderingComposer,
+      $$PrijavljeniKorisnikTableAnnotationComposer,
+      $$PrijavljeniKorisnikTableCreateCompanionBuilder,
+      $$PrijavljeniKorisnikTableUpdateCompanionBuilder,
+      (
+        PrijavljeniKorisnikData,
+        BaseReferences<
+          _$LokalnaBaza,
+          $PrijavljeniKorisnikTable,
+          PrijavljeniKorisnikData
+        >,
+      ),
+      PrijavljeniKorisnikData,
+      PrefetchHooks Function()
+    >;
 
 class $LokalnaBazaManager {
   final _$LokalnaBaza _db;
@@ -1487,4 +1864,6 @@ class $LokalnaBazaManager {
       $$PodaciStudentaTableTableManager(_db, _db.podaciStudenta);
   $$SacuvanePrijaveTableTableManager get sacuvanePrijave =>
       $$SacuvanePrijaveTableTableManager(_db, _db.sacuvanePrijave);
+  $$PrijavljeniKorisnikTableTableManager get prijavljeniKorisnik =>
+      $$PrijavljeniKorisnikTableTableManager(_db, _db.prijavljeniKorisnik);
 }

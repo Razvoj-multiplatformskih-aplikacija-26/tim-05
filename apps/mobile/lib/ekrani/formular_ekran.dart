@@ -142,7 +142,7 @@ class _FormularState extends State<_Formular> {
         context.read<ProfilBloc>().add(const ProfilOsvezen());
       case FormularNeuspeo(:final uzrok):
         _poruka(
-          'Prijava nije sačuvana. ${porukaKvara(uzrok)}',
+          'Prijava nije sačuvana. ${_poslednjeSlanje ? porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.slanjePrijave) : porukaKvara(uzrok)}',
           akcija: SnackBarAction(
             label: 'Pokušaj ponovo',
             onPressed: () => _zatrazi(posalji: _poslednjeSlanje),

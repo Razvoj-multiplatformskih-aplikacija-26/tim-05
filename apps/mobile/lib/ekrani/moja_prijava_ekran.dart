@@ -55,8 +55,14 @@ class MojaPrijavaEkran extends StatelessWidget {
         return;
       case AkcijaOdbijena(:final greska):
         poruka = greska.poruka;
-      case AkcijaNeuspela(:final uzrok):
-        poruka = 'Radnja nije uspela. ${porukaKvara(uzrok)}';
+      case AkcijaNeuspela(:final uzrok, :final akcija):
+        final kvar = switch (akcija) {
+          PotvrdaMestaZatrazena() => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.potvrdaMesta),
+          OdbijanjeMestaZatrazeno() => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.odbijanjeMesta),
+          BrisanjeZatrazeno() => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.brisanjePrijave),
+          _ => porukaKvara(uzrok),
+        };
+        poruka = 'Radnja nije uspela. $kvar';
     }
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(poruka)));

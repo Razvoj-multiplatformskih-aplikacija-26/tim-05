@@ -68,12 +68,14 @@ void main() {
     expect(prijavljen, isNull);
   });
 
-  testWidgets('server ne radi: „Nema veze sa serverom.", bez tehničkog teksta', (tester) async {
+  testWidgets('server ne radi: „Nema veze sa serverom." i zašto prijava radi samo uz mrežu, bez tehničkog teksta', (
+    tester,
+  ) async {
     nalozi.serverRadi = false;
     await tester.pumpWidget(ekran());
     await prijaviSe(tester, 'erasmus-demo');
 
-    expect(find.text(porukaNemaVeze), findsOneWidget);
+    expect(find.text('$porukaNemaVeze ${SamoUzMrezu.prijavaNaNalog}'), findsOneWidget);
     expect(find.textContaining('GreskaRepozitorijuma'), findsNothing);
   });
 

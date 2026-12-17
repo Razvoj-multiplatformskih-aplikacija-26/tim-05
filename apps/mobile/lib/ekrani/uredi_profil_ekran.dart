@@ -98,7 +98,8 @@ class _FormaState extends State<_Forma> {
      final poruka = switch (obavestenje) {
         ProfilSacuvan() => 'Profil je sačuvan.',
         AkcijaOdbijena(:final greska) => greska.poruka,
-        AkcijaNeuspela(:final uzrok) => 'Profil nije sačuvan. ${porukaKvara(uzrok)}',
+        AkcijaNeuspela(:final uzrok) =>
+          'Profil nije sačuvan. ${porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.izmenaProfila)}',
         _ => 'Profil nije sačuvan.',
       };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(poruka)));

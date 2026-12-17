@@ -168,7 +168,11 @@ void main() {
       expect: () => [
         isA<ProfilUcitan>()
             .having((s) => s.uToku, 'u toku', isNull)
-            .having((s) => s.obavestenje, 'obaveštenje', isA<AkcijaNeuspela>()),
+            .having(
+              (s) => s.obavestenje,
+              'obaveštenje',
+              isA<AkcijaNeuspela>().having((o) => o.akcija, 'akcija', isA<PovlacenjeZatrazeno>()),
+            ),
       ],
     );
 
