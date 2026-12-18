@@ -88,11 +88,12 @@ final class PostgresErasmus implements PonudaRepository, PrijavaRepository, Stud
     final kolone = koloneStanja(nova.stanje);
     final redovi = await _baza.execute(
       Sql.named('''
-        INSERT INTO prijave (id_studenta, id_ponude, vrsta_semestra, akademska_godina, motivaciono_pismo, napomena,
-                             napravljena, stanje, stanje_kada, odlucio, razlog)
-        SELECT @student, p.id, p.vrsta_semestra, p.akademska_godina, @pismo, @napomena,
-               @napravljena, @stanje, @kada, @odlucio, @razlog
+        INSERT INTO prijave (id, id_studenta, id_ponude, vrsta_semestra, akademska_godina, motivaciono_pismo,
+                             napomena, napravljena, stanje, stanje_kada, odlucio, razlog)
+        SELECT @id, @student, p.id, p.vrsta_semestra, p.akademska_godina, @pismo,
+               @napomena, @napravljena, @stanje, @kada, @odlucio, @razlog
         FROM ponude p WHERE p.id = @ponuda
+        ON CONFLICT (id) DO NOTHING
         RETURNING id
       '''),
       parameters: {
@@ -105,6 +106,7 @@ final class PostgresErasmus implements PonudaRepository, PrijavaRepository, Stud
         'kada': kolone.kada?.toUtc(),
         'odlucio': kolone.odlucio?.vrednost,
         'razlog': kolone.razlog,
+        'id': nova.id.vrednost,
       },
     );
     if (redovi.isEmpty) return const Neuspeh(NijePronadjeno());

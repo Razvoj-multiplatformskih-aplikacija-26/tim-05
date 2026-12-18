@@ -37,6 +37,7 @@ Kada je prijava već u stanju u koje je operacija htela da je dovede, oba uređa
 | lista čekanja | lista čekanja | 200 |
 | odbijanje | odbijanje | 200, važi razlog prvog odbijanja |
 | potvrda mesta | potvrda mesta (drugi uređaj) | 200 |
+| nov nacrt (id sa telefona) | isti nacrt ponovo, sa drugim ključem (npr. ključ je istekao posle 24 h) | 201, vraća postojeći nacrt, nema drugog upisa |
 
 Ista namera se razlikuje od ponovljenog zahteva: isti zahtev sa istim `Idempotency-Key` server ne obrađuje ponovo, nego vraća sačuvan odgovor (`Idempotent-Replayed: true`). Ista namera su dve **različite** operacije (dva uređaja, dva ključa) sa istim ciljem.
 
@@ -57,3 +58,4 @@ Tabelu proverava test `tabela ishoda` u `packages/use_cases/test/pravilo_sukoba_
 
 - **Koordinator (backoffice, uz mrežu):** odluka o prijavi koja je u međuvremenu povučena, odbijena ili prihvaćena. Ekran pokazuje poruku „Promena nije moguća: prijava je u međuvremenu …", tabela se osvežava sa servera i nudi samo odluke dozvoljene u novom stanju.
 - **Student (mobilna aplikacija, i bez mreže):** povlačenje prijave koju je koordinator u međuvremenu odbio. Operacija izlazi iz reda i ne šalje se ponovo, prijava se vraća na stanje sa servera, a student vidi poruku sa razlogom koordinatora: „Promena nije moguća: prijava je u međuvremenu odbijena. Razlog: …". Poruku vidi i kada nije na ekranu te prijave ili je aplikacija u međuvremenu bila ugašena, dok je ne potvrdi sa „U redu".
+- **Student, nacrt bez mreže:** nov nacrt za ponudu za koju u međuvremenu već postoji nezavršena prijava (npr. napravljena sa drugog telefona) server odbija po istom pravilu domena: „Već imate prijavu na ovu ponudu. Nastavite je iz profila." Nacrt izlazi iz reda i nestaje sa telefona (server ga nije primio), a poruka stoji do „U redu". Izmena nacrta važi po istom pravilu: prolazi i kada je nacrt u međuvremenu poslat sa drugog telefona (poslata prijava sme da se menja dok koordinator ne odluči), a odbija se kada je koordinator već odlučio („Prijava se više ne može menjati jer je koordinator već odlučio."); prijava na telefonu tada dobija stanje sa servera. Nov nacrt i istu nameru proverava grupa `nacrt napravljen bez mreže` u `apps/server/test/erasmus_test.dart`.

@@ -1,5 +1,6 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:test/test.dart';
+import 'dart:math';
 
 Map<String, Object?> ponudaSaServera() => {
   'id': 'po-1',
@@ -81,6 +82,26 @@ void main() {
       expect(nova.toJson().containsKey('studentId'), isFalse);
       expect(NovaPrijavaDto.fromJson({'offerId': 'po-1', 'letter': 'Pismo'}).posalji, isFalse);
     });
+
+    test('nacrt napravljen bez mreze nosi id koji je napravio telefon; bez njega id pravi server', () {
+      const id = '0b9f3c1e-2d4a-4c8b-9e7f-1a2b3c4d5e6f';
+      const nacrt = NovaPrijavaDto(id: id, idPonude: 'po-1', motivacionoPismo: 'Pismo');
+
+      expect(nacrt.toJson(), {'id': id, 'offerId': 'po-1', 'letter': 'Pismo', 'submit': false});
+      expect(NovaPrijavaDto.fromJson(nacrt.toJson()).id, id);
+      expect(NovaPrijavaDto.fromJson({'offerId': 'po-1', 'letter': 'Pismo'}).id, isNull);
+    });
+
+    test('uuidV4: format RFC 9562 i provera', () {
+      final slucajno = Random(7);
+      final idevi = {for (var i = 0; i < 100; i++) uuidV4(slucajno)};
+
+      expect(idevi, hasLength(100));
+      expect(idevi.every(jeUuidV4), isTrue);
+      expect(jeUuidV4('p-2'), isFalse);
+      expect(jeUuidV4('0B9F3C1E-2D4A-4C8B-9E7F-1A2B3C4D5E6F'), isFalse);
+    });
+
 
     test('izmena i odbijanje prolaze kroz JSON', () {
       final izmena = IzmenaPrijaveDto.fromJson(

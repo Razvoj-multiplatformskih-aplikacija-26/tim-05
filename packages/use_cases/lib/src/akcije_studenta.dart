@@ -20,6 +20,7 @@ final class SacuvajPrijavu {
     required Korisnik ko,
     IdPonude? idPonude,
     IdPrijave? idPrijave,
+    IdPrijave? idNove,
     required MotivacionoPismo pismo,
     String? napomena,
     bool posalji = false,
@@ -39,9 +40,17 @@ final class SacuvajPrijavu {
     }
     if (idPonude == null) return const Neuspeh(NijePronadjeno());
 
+    if (idNove != null) {
+      if (await prijave.prijava(idNove) case final postojeca?) {
+        return postojeca.idStudenta == ko.id && postojeca.idPonude == idPonude
+            ? Uspeh(postojeca)
+            : const Neuspeh(NijePronadjeno());
+      }
+    }
+
     final sada = sat.sada();
     final nova = napraviPrijavu(
-      id: IdPrijave('p-${sada.microsecondsSinceEpoch}'),
+      id: idNove ?? IdPrijave('p-${sada.microsecondsSinceEpoch}'),
       ko: ko,
       idPonude: idPonude,
       motivacionoPismo: pismo,

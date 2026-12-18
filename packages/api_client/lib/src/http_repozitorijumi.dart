@@ -86,9 +86,14 @@ final class HttpPrijavaRepository implements PrijavaRepository, SlanjeOperacija 
     final zaglavlja = {ApiZaglavlja.kljucOperacije: kljuc};
     final odgovor = await switch (operacija) {
       PovlacenjePrijave(:final idPrijave) => _api.post(ApiPutanje.povlacenje(idPrijave.vrednost), zaglavlja: zaglavlja),
-      NoviNacrt(:final idPonude, :final pismo, :final napomena) => _api.post(
+      NoviNacrt(:final idPrijave, :final idPonude, :final pismo, :final napomena) => _api.post(
         ApiPutanje.prijave,
-        telo: NovaPrijavaDto(idPonude: idPonude.vrednost, motivacionoPismo: pismo.tekst, napomena: napomena).toJson(),
+        telo: NovaPrijavaDto(
+          id: idPrijave.vrednost,
+          idPonude: idPonude.vrednost,
+          motivacionoPismo: pismo.tekst,
+          napomena: napomena,
+        ).toJson(),
         zaglavlja: zaglavlja,
       ),
       IzmenaNacrta(:final idPrijave, :final pismo, :final napomena) => _api.post(

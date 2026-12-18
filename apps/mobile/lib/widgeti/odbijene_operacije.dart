@@ -8,8 +8,11 @@ class OdbijeneOperacije extends StatelessWidget {
   const OdbijeneOperacije({super.key});
 
   static String opis(OdbijenaOperacija odbijena, PregledPodataka podaci) {
-    final prijava = podaci.prijava(odbijena.operacija.idPrijave);
-    final ponuda = prijava == null ? null : podaci.ponuda(prijava.idPonude);
+    final idPonude = switch (odbijena.operacija) {
+      NoviNacrt(:final idPonude) => idPonude,
+      _ => podaci.prijava(odbijena.operacija.idPrijave)?.idPonude,
+    };
+    final ponuda = idPonude == null ? null : podaci.ponuda(idPonude);
     final gde = ponuda == null ? '' : ' (${podaci.univerzitet(ponuda.idUniverziteta).grad})';
     final sta = switch (odbijena.operacija) {
       PovlacenjePrijave() => 'Povlačenje prijave$gde nije prihvaćeno.',

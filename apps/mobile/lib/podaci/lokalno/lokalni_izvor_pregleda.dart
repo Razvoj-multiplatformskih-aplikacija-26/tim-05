@@ -25,8 +25,10 @@ final class LokalniIzvorPregleda implements IzvorPregleda, PrijavaRepository {
 
   final UcitajPregled ucitajPregled;
 
+  // Prijave na serveru (HTTP): za radnje koje rade samo uz mrežu.
   final PrijavaRepository server;
 
+  // Slanje operacije iz reda, sa ključem.
   final SlanjeOperacija slanje;
   final Sat sat;
   final Random _slucajno;
@@ -84,51 +86,112 @@ final class LokalniIzvorPregleda implements IzvorPregleda, PrijavaRepository {
     if (red == null) return server.prijava(id);
     return PrijavaDto.fromJson(_objekat(red.sadrzaj)).toDomain();
   }
-
+  
   @override
   Future<Rezultat<Prijava>> sacuvaj(Prijava nova, {required StanjePrijave iz}) async {
-    if (nova.stanje is! Povucena || iz is Prihvacena) return server.sacuvaj(nova, iz: iz);
-    await baza.transaction(() async {
-      final ko = await _zapamceni();
-      if (ko == null) {
-        throw const GreskaRepozitorijuma('Niko nije prijavljen', vrsta: VrstaKvara.sesijaIstekla);
-      }
-      await _sacuvajPrijavu(nova);
-      await baza
-          .into(baza.redOperacija)
-          .insert(
-            RedOperacijaCompanion.insert(
-              kljuc: _noviKljuc(),
-              idKorisnika: ko,
-              idPrijave: nova.id.vrednost,
-              operacija: jsonEncode(_uJson(PovlacenjePrijave(nova.id))),
-              napravljena: sat.sada(),
-            ),
-          );
-    });
-    unawaited(posalji());
+    final operacija = switch ((nova.stanje, iz)) {
+      (Povucena(), Prihvacena()) => null,
+      (Povucena(), _) => PovlacenjePrijave(nova.id),
+      (UPripremi(), UPripremi()) => IzmenaNacrta(nova.id, pismo: nova.motivacionoPismo, napomena: nova.napomena),
+      _ => null,
+    };
+    if (operacija == null) {
+      await _posleReda([nova.id]);
+      return server.sacuvaj(nova, iz: iz);
+    }
+    await _uRed(nova, operacija);
     return Uspeh(nova);
   }
 
   @override
-  Future<List<Prijava>> prijaveStudenta(IdKorisnika idStudenta) => server.prijaveStudenta(idStudenta);
+  Future<Rezultat<Prijava>> napravi(Prijava nova) async {
+    if (nova.stanje is! UPripremi) return server.napravi(nova);
+    final nacrt = Prijava(
+      id: IdPrijave(uuidV4(_slucajno)),
+      idStudenta: nova.idStudenta,
+      idPonude: nova.idPonude,
+      motivacionoPismo: nova.motivacionoPismo,
+      napomena: nova.napomena,
+      napravljena: nova.napravljena,
+    );
+    await _uRed(
+      nacrt,
+      NoviNacrt(nacrt.id, idPonude: nacrt.idPonude, pismo: nacrt.motivacionoPismo, napomena: nacrt.napomena),
+    );
+    return Uspeh(nacrt);
+  }
+
+  @override
+  Future<List<Prijava>> prijaveStudenta(IdKorisnika idStudenta) async {
+    final List<Prijava> naServeru;
+    try {
+      naServeru = await server.prijaveStudenta(idStudenta);
+    } on GreskaRepozitorijuma catch (kvar) {
+      if (odlukaPosleKvara(kvar) != OdlukaReda.ponovo) rethrow;
+      return _naTelefonu(idStudenta);
+    }
+    final cekaju = await _cekaju();
+    final cekajuSlanje = [
+      for (final p in await _naTelefonu(idStudenta))
+        if (cekaju.contains(p.id.vrednost)) p,
+    ];
+    final ideviNaTelefonu = {for (final p in cekajuSlanje) p.id};
+    return [
+      for (final p in naServeru)
+        if (!ideviNaTelefonu.contains(p.id)) p,
+      ...cekajuSlanje,
+    ];
+  }
 
   @override
   Future<List<Prijava>> prijaveNaPonudeUniverziteta(IdUniverziteta idUniverziteta) =>
       server.prijaveNaPonudeUniverziteta(idUniverziteta);
 
   @override
-  Future<Rezultat<Prijava>> napravi(Prijava nova) => server.napravi(nova);
+  Future<Rezultat<List<Prijava>>> potvrdiMesto(Prijava potvrdjena, {required List<Prijava> povucene}) async {
+    await _posleReda([potvrdjena.id, for (final p in povucene) p.id]);
+    return server.potvrdiMesto(potvrdjena, povucene: povucene);
+  }
 
   @override
-  Future<Rezultat<List<Prijava>>> potvrdiMesto(Prijava potvrdjena, {required List<Prijava> povucene}) =>
-      server.potvrdiMesto(potvrdjena, povucene: povucene);
+  Future<void> obrisi(IdPrijave id) async {
+    await _posleReda([id]);
+    return server.obrisi(id);
+  }
 
-  @override
-  Future<void> obrisi(IdPrijave id) => server.obrisi(id);
+  Future<void> _uRed(Prijava prijava, OperacijaPrijave operacija) async {
+    await baza.transaction(() async {
+      final ko = await _zapamceni();
+      if (ko == null) {
+        throw const GreskaRepozitorijuma('Niko nije prijavljen', vrsta: VrstaKvara.sesijaIstekla);
+      }
+      await _sacuvajPrijavu(prijava);
+      await baza
+          .into(baza.redOperacija)
+          .insert(
+            RedOperacijaCompanion.insert(
+              kljuc: uuidV4(_slucajno),
+              idKorisnika: ko,
+              idPrijave: prijava.id.vrednost,
+              operacija: jsonEncode(_uJson(operacija)),
+              napravljena: sat.sada(),
+            ),
+          );
+    });
+    unawaited(posalji());
+  }
+
+  Future<void> _posleReda(List<IdPrijave> idevi) async {
+    bool cekaNeka(Set<String> cekaju) => idevi.any((id) => cekaju.contains(id.vrednost));
+    if (!cekaNeka(await _cekaju())) return;
+    await posalji();
+    if (cekaNeka(await _cekaju())) {
+      throw const GreskaRepozitorijuma('Izmena ove prijave još čeka slanje', vrsta: VrstaKvara.nemaVeze);
+    }
+  }
 
   // red
-
+ /// Šalje operacije iz reda, jednu po jednu, najstariju prvu, samo za prijavljenog korisnika.
   Future<void> posalji() {
     _posaljiPonovo = _slanjeUToku != null;
     return _slanjeUToku ??= _posaljiSve().whenComplete(() {
@@ -175,14 +238,18 @@ final class LokalniIzvorPregleda implements IzvorPregleda, PrijavaRepository {
     }
     return true;
   }
-
+  // Odbijena operacija izlazi iz reda (ostaje samo kao obaveštenje), a prijava se vraća na stanje sa servera.
   Future<void> _odbij(RedOperacijaData operacija, ProblemDto problem) async {
     await (baza.update(baza.redOperacija)..where((o) => o.id.equals(operacija.id))).write(
       RedOperacijaCompanion(problem: Value(jsonEncode(problem.toJson()))),
     );
     try {
       final naServeru = await server.prijava(IdPrijave(operacija.idPrijave));
-      if (naServeru != null) await _sacuvajPrijavu(naServeru);
+      if (naServeru != null) {
+        await _sacuvajPrijavu(naServeru);
+      } else {
+        await (baza.delete(baza.sacuvanePrijave)..where((p) => p.id.equals(operacija.idPrijave))).go();
+      }
     } on GreskaRepozitorijuma {
       // Sledeće osvežavanje donosi stanje sa servera.
     }
@@ -215,20 +282,6 @@ final class LokalniIzvorPregleda implements IzvorPregleda, PrijavaRepository {
             ),
       ],
     );
-  }
-
-  String _noviKljuc() {
-    final bajtovi = [for (var i = 0; i < 16; i++) _slucajno.nextInt(256)];
-    bajtovi[6] = (bajtovi[6] & 0x0f) | 0x40;
-    bajtovi[8] = (bajtovi[8] & 0x3f) | 0x80;
-    final hex = [for (final b in bajtovi) b.toRadixString(16).padLeft(2, '0')].join();
-    return [
-      hex.substring(0, 8),
-      hex.substring(8, 12),
-      hex.substring(12, 16),
-      hex.substring(16, 20),
-      hex.substring(20),
-    ].join('-');
   }
 
   static Map<String, Object?> _uJson(OperacijaPrijave operacija) => switch (operacija) {
@@ -267,6 +320,13 @@ final class LokalniIzvorPregleda implements IzvorPregleda, PrijavaRepository {
   // baza
 
   Future<String?> _zapamceni() async => (await baza.select(baza.prijavljeniKorisnik).getSingleOrNull())?.id;
+
+  Future<List<Prijava>> _naTelefonu(IdKorisnika idStudenta) async => [
+    for (final p in await (baza.select(
+      baza.sacuvanePrijave,
+    )..where((p) => p.idStudenta.equals(idStudenta.vrednost))).get())
+      PrijavaDto.fromJson(_objekat(p.sadrzaj)).toDomain(),
+  ];
 
   Future<void> _sacuvajPrijavu(Prijava prijava) => baza
       .into(baza.sacuvanePrijave)

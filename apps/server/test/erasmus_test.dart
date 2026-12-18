@@ -231,7 +231,7 @@ void main() {
       expect((kodIz(odgovor), objekat(odgovor)['max']), (KodoviGresaka.previsePrijava, 3));
     });
 
-    test('nova prijava u pripremi: 201, id dodeljuje baza, student je iz tokena', () async {
+    test('nova prijava u pripremi: 201, id dodeljuje server (UUID v4), student je iz tokena', () async {
       final odgovor = await post(
         await tokenZa('student2'),
         ApiPutanje.prijave,
@@ -242,9 +242,62 @@ void main() {
       final prijava = objekat(odgovor);
       expect(prijava['studentId'], 's-2');
       expect(prijava['id'], isNot(startsWith('p-')));
+      expect(jeUuidV4(prijava['id']! as String), isTrue);
       expect((prijava['status']! as Map<String, Object?>)['kind'], StanjePrijaveDto.uPripremi);
     });
   });
+
+
+  group('nacrt napravljen bez mreze: id pravi telefon', () {
+    const id = '0b9f3c1e-2d4a-4c8b-9e7f-1a2b3c4d5e6f';
+    const nacrt = NovaPrijavaDto(id: id, idPonude: 'po-8', motivacionoPismo: 'Uppsala me zanima zbog programa.');
+
+    Future<http.Response> posalji(String token, String kljuc, [NovaPrijavaDto telo = nacrt]) => http.post(
+      putanja(ApiPutanje.prijave),
+      headers: {...kao(token), ApiZaglavlja.kljucOperacije: kljuc},
+      body: jsonEncode(telo.toJson()),
+    );
+
+    test('201 sa bas tim id-em; u bazi jedan nacrt', () async {
+      final odgovor = await posalji(await tokenZa('student2'), 'telefon-nacrt-1');
+
+      expect(odgovor.statusCode, 201);
+      expect(objekat(odgovor)['id'], id);
+      expect(await jednaVrednost("SELECT count(*) FROM prijave WHERE id = '$id'"), 1);
+    });
+
+    test('isti nacrt sa drugim kljucem (npr. kljuc je istekao): ista namera, 201 sa istim nacrtom, jedan upis', () async {
+      final student2 = await tokenZa('student2');
+      final prvo = await posalji(student2, 'telefon-nacrt-1');
+      final drugo = await posalji(student2, 'telefon-nacrt-2');
+
+      expect([prvo.statusCode, drugo.statusCode], [201, 201]);
+      expect(drugo.headers[ApiZaglavlja.ponovljenOdgovor.toLowerCase()], isNull);
+      expect(objekat(drugo), objekat(prvo));
+      expect(await jednaVrednost("SELECT count(*) FROM prijave WHERE id = '$id'"), 1);
+    });
+
+    test('id koji vec ima tudja prijava: 404, nista se ne upisuje i ne otkriva se cija je', () async {
+      await posalji(await tokenZa('student2'), 'telefon-nacrt-1');
+      final odgovor = await posalji(await tokenZa('student1'), 'drugi-telefon-1');
+
+      expect((odgovor.statusCode, kodIz(odgovor)), (404, KodoviGresaka.nijePronadjeno));
+      expect(await jednaVrednost("SELECT id_studenta FROM prijave WHERE id = '$id'"), 's-2');
+    });
+
+    test('id koji nije UUID v4: 400, nista se ne upisuje', () async {
+      final pre = await jednaVrednost('SELECT count(*) FROM prijave');
+      final odgovor = await posalji(
+        await tokenZa('student2'),
+        'telefon-nacrt-1',
+        const NovaPrijavaDto(id: 'p-2', idPonude: 'po-8', motivacionoPismo: 'Uppsala me zanima.'),
+      );
+
+      expect(odgovor.statusCode, 400);
+      expect(await jednaVrednost('SELECT count(*) FROM prijave'), pre);
+    });
+  });
+
 
   group('pravila koja zavise od drugih: konačno odlučuje baza, i kada pozivi stignu istovremeno', () {
     test('dva koordinatora istovremeno prihvataju poslednje mesto: prolazi tačno jedan', () async {
