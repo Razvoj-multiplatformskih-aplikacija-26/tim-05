@@ -7,3 +7,4 @@ export 'src/putanje.dart';
 export 'src/sesija_dto.dart';
 export 'src/student_dto.dart';
 export 'src/zaglavlja.dart';
+export 'src/uuid.dart';

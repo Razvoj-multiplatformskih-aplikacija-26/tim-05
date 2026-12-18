@@ -25,7 +25,9 @@ class FormularEkran extends StatelessWidget {
   void _posleCuvanja(BuildContext context, PonudeStanje stanje) {
     final formular = context.read<FormularPrijaveBloc>().state;
     if (stanje is! PonudeUcitane || formular is! FormularSacuvan) return;
-    if (stanje.podaci.prijava(formular.prijava.id) != formular.prijava) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final uBazi = stanje.podaci.prijava(formular.prijava.id);
+    if (uBazi == null || uBazi.motivacionoPismo.tekst != formular.prijava.motivacionoPismo.tekst) return;
     final poruka = switch ((formular.poslata, idPrijave)) {
       (true, _) => 'Prijava je poslata. Čeka odluku koordinatora.',
       (false, null) => 'Prijava je sačuvana u pripremi.',
@@ -131,6 +133,13 @@ class _FormularState extends State<_Formular> {
     );
   }
 
+  String _zasto(Object uzrok) => switch ((_poslednjeSlanje, _menjaPoslatu)) {
+    (true, _) => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.slanjePrijave),
+    (false, true) => porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.izmenaPoslatePrijave),
+    (false, false) => porukaKvara(uzrok),
+  };
+
+
   void _reaguj(BuildContext context, FormularPrijaveStanje stanje) {
     switch (stanje) {
       case FormularSacuvan():
@@ -142,7 +151,7 @@ class _FormularState extends State<_Formular> {
         context.read<ProfilBloc>().add(const ProfilOsvezen());
       case FormularNeuspeo(:final uzrok):
         _poruka(
-          'Prijava nije sačuvana. ${_poslednjeSlanje ? porukaKvaraSamoUzMrezu(uzrok, SamoUzMrezu.slanjePrijave) : porukaKvara(uzrok)}',
+          'Prijava nije sačuvana. ${_zasto(uzrok)}',
           akcija: SnackBarAction(
             label: 'Pokušaj ponovo',
             onPressed: () => _zatrazi(posalji: _poslednjeSlanje),

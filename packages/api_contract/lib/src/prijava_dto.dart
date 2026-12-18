@@ -73,14 +73,22 @@ final class PrijavaDto {
 
 
 final class NovaPrijavaDto {
-  const NovaPrijavaDto({required this.idPonude, required this.motivacionoPismo, this.napomena, this.posalji = false});
+  const NovaPrijavaDto({
+    this.id,
+    required this.idPonude,
+    required this.motivacionoPismo,
+    this.napomena,
+    this.posalji = false,
+  });
 
+  final String? id;
   final String idPonude;
   final String motivacionoPismo;
   final String? napomena;
   final bool posalji;
 
   Map<String, Object?> toJson() => {
+    'id': ?id,
     'offerId': idPonude,
     'letter': motivacionoPismo,
     'note': ?napomena,
@@ -88,6 +96,7 @@ final class NovaPrijavaDto {
   };
 
   factory NovaPrijavaDto.fromJson(Map<String, Object?> json) => NovaPrijavaDto(
+    id: jsonOptionalString(json, 'id'),
     idPonude: jsonString(json, 'offerId'),
     motivacionoPismo: jsonString(json, 'letter'),
     napomena: jsonOptionalString(json, 'note'),

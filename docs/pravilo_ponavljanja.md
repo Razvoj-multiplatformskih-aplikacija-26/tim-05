@@ -7,14 +7,16 @@ Mobilna aplikacija radi bez mreže. Operacija koju student napravi bez veze upis
 | Operacija | Bez mreže | Zašto |
 |---|---|---|
 | povlačenje poslate prijave (i one na listi čekanja) | **da**, kroz red | ne zavisi od roka ni od mesta; student odustaje, a to sme uvek dok koordinator nije odlučio drugačije (pravilo sukoba) |
-| nacrt prijave (nov i izmena) | da, kroz red (nacrt bez mreže) | nacrt nije poslata prijava: ne proverava rok ni broj aktivnih prijava |
+| nacrt prijave (nov i izmena nacrta) | **da**, kroz red | nacrt nije poslata prijava: ne proverava rok ni broj aktivnih prijava; README, zahtev 4: student „može da popunjava formular" bez signala |
 | slanje prijave | ne | rok proverava server po svom vremenu |
+| izmena poslate prijave | ne | o poslatoj prijavi koordinator možda već odlučuje |
 | potvrda i odbijanje mesta | ne | o mestima odlučuje server; mesto može da se zauzme samo jednom |
 | brisanje prijave, izmena profila, čuvanje ponude, prijava na nalog | ne | vidi `apps/mobile` poruke `SamoUzMrezu` |
 
 ## Ključ operacije
 
-- Ključ (`Idempotency-Key`, nasumičan UUID v4) nastaje **kada se operacija upiše u red**, u istoj transakciji u kojoj se menja prijava na telefonu (`LokalniIzvorPregleda.sacuvaj`). Nema izmene bez operacije ni operacije bez izmene.
+- Ključ (`Idempotency-Key`, nasumičan UUID v4) nastaje **kada se operacija upiše u red**, u istoj transakciji u kojoj se menja prijava na telefonu (`LokalniIzvorPregleda._uRed`). Nema izmene bez operacije ni operacije bez izmene.
+- Za **nov nacrt** u istoj transakciji nastaje i **id prijave** (takođe UUID v4). Server ga prihvata (polje `id` u telu `POST /api/v1/applications`), pa se posle slanja ništa ne preimenuje: izmena nacrta koja čeka iza njega u redu ide na isti id, a ekran koji je otvoren ostaje na istoj prijavi.
 - Isti ključ ide uz **svaki** pokušaj, i posle gašenja aplikacije (čuva se u bazi).
 - Server za isti ključ i isto telo vraća sačuvan odgovor i ne pravi novi efekat; isti ključ sa drugim telom odbija (`422`). Ključ pamti **24 sata** (`apps/server/lib/src/kljucevi_operacija.dart`).
 
@@ -40,7 +42,13 @@ Odgovor na prvu operaciju u redu odlučuje šta red radi. U kodu je to na jednom
 
 Dva odgovora `409` razlikuje polje `code` u telu: `idempotency-key-in-use` znači „isti ključ se još obrađuje" (ponovo), a `invalid-transition` je sukob (odbijena).
 
+## Radnja uz mrežu nad prijavom koja čeka slanje
+
+Radnja koja ide pravo na server (slanje nacrta, brisanje, potvrda mesta) nad prijavom čija operacija čeka u redu prvo pokrene red, da operacija stigne **pre** nje. Ako red ne može da je pošalje, radnja se ne šalje i korisnik vidi „Nema veze sa serverom." uz razlog zašto radnja radi samo uz mrežu.
+
 ## Čije vreme važi
+
+Za nacrt važi takođe **vreme servera**: kada nacrt stigne, server beleži kada je napravljen. Nacrt nema rok, pa vreme telefona ništa ne odlučuje.
 
 Za povlačenje važi **vreme servera** (kada je operacija stigla): povlačenje ne zavisi od roka, a server beleži vreme svake promene stanja. Telefon do slanja prikazuje svoje vreme, a posle slanja vreme sa servera. Vreme telefona se nigde ne šalje, pa pomeranje sata ne može da zaobiđe nijedno pravilo.
 

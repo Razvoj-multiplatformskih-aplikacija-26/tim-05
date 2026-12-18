@@ -7,6 +7,7 @@ import 'package:use_cases/use_cases.dart';
 import 'http.dart';
 import 'postgres_erasmus.dart';
 import 'sesije.dart';
+import 'dart:math';
 
 
 final class RukovaociErasmusa {
@@ -23,6 +24,7 @@ final class RukovaociErasmusa {
       _promeniSacuvanu = PromeniSacuvanu(studenti: skladiste);
 
   final PostgresErasmus skladiste;
+  final _slucajno = Random.secure();
   final SacuvajPrijavu _sacuvajPrijavu;
   final PovuciPrijavu _povuciPrijavu;
   final PotvrdiMesto _potvrdiMesto;
@@ -72,11 +74,14 @@ final class RukovaociErasmusa {
 
   Future<Response> nova(Request zahtev) async {
     final telo = NovaPrijavaDto.fromJson(await procitajObjekat(zahtev));
+    final id = telo.id;
+    if (id != null && !jeUuidV4(id)) throw const FormatException('id must be a UUID v4 in lowercase');
     final pismo = MotivacionoPismo.proveri(telo.motivacionoPismo);
     if (pismo case Neuspeh(:final greska)) return problem(greska);
     final rezultat = await _sacuvajPrijavu(
       ko: _ko(zahtev),
       idPonude: IdPonude(telo.idPonude),
+      idNove: IdPrijave(id ?? uuidV4(_slucajno)),
       pismo: pismo.vrednostIliNull!,
       napomena: telo.napomena,
       posalji: telo.posalji,

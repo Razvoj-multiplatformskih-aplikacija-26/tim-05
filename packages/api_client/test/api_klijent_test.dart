@@ -328,11 +328,12 @@ void main() {
         expect(rezultat.vrednostIliNull?.stanje, isA<Povucena>());
       });
 
-      test('nov nacrt: telo bez privremenog id-a i bez slanja (submit: false), uz kljuc', () async {
+      test('nov nacrt: telo nosi id sa telefona, bez slanja (submit: false), uz kljuc', () async {
         final server = MockClient((zahtev) async {
           expect(zahtev.url.path, ApiPutanje.prijave);
           expect(zahtev.headers[ApiZaglavlja.kljucOperacije], 'kljuc-2');
           expect(jsonDecode(zahtev.body), {
+            'id': 'lokalna-1',
             'offerId': 'po-1',
             'letter': pismo.tekst,
             'note': 'Napomena',

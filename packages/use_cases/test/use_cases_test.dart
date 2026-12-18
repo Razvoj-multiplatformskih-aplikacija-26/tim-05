@@ -121,6 +121,48 @@ void main() {
       expect(baza.prijave, hasLength(1));
     });
 
+    test('nov nacrt sa id-em koji je napravio telefon dobija bas taj id', () async {
+      final baza = TestBaza(student: student, ponude: [ponuda()]);
+      const id = IdPrijave('0b9f3c1e-2d4a-4c8b-9e7f-1a2b3c4d5e6f');
+      final rezultat = await sacuvajPrijavu(baza)(
+        ko: andrej,
+        idPonude: const IdPonude('po-1'),
+        idNove: id,
+        pismo: pismo,
+      );
+      expect(rezultat.vrednostIliNull?.id, id);
+      expect(baza.prijave.single.id, id);
+    });
+
+    test('isti nacrt (isti id, isti student i ponuda) drugi put: ista namera, vraca postojeci, nista novo', () async {
+      final baza = TestBaza(student: student, ponude: [ponuda()]);
+      const id = IdPrijave('0b9f3c1e-2d4a-4c8b-9e7f-1a2b3c4d5e6f');
+      final prvi = await sacuvajPrijavu(baza)(ko: andrej, idPonude: const IdPonude('po-1'), idNove: id, pismo: pismo);
+      final drugi = await sacuvajPrijavu(baza)(ko: andrej, idPonude: const IdPonude('po-1'), idNove: id, pismo: pismo);
+      expect(drugi.vrednostIliNull, prvi.vrednostIliNull);
+      expect(baza.prijave, hasLength(1));
+    });
+
+    test('id tudje prijave: nije pronadjeno, nista se ne upisuje', () async {
+      final tudja = Prijava(
+        id: const IdPrijave('0b9f3c1e-2d4a-4c8b-9e7f-1a2b3c4d5e6f'),
+        idStudenta: const IdKorisnika('s-2'),
+        idPonude: const IdPonude('po-1'),
+        motivacionoPismo: pismo,
+        napravljena: DateTime(2026, 10, 20),
+      );
+      final baza = TestBaza(student: student, ponude: [ponuda()], prijave: [tudja]);
+      final rezultat = await sacuvajPrijavu(baza)(
+        ko: andrej,
+        idPonude: const IdPonude('po-1'),
+        idNove: tudja.id,
+        pismo: pismo,
+      );
+      expect(rezultat.greskaIliNull, isA<NijePronadjeno>());
+      expect(baza.prijave, [tudja]);
+    });
+
+
   });
 
   group('Akcije nad prijavom', () {

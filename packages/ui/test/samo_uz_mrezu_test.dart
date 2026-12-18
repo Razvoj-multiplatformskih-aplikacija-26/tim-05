@@ -12,6 +12,17 @@ void main() {
     );
   });
 
+  test('bez veze: izmena poslate prijave kaze zašto radi samo uz mrezu', () {
+    const bezVeze = GreskaRepozitorijuma('Connection refused', vrsta: VrstaKvara.nemaVeze);
+
+    expect(
+      porukaKvaraSamoUzMrezu(bezVeze, SamoUzMrezu.izmenaPoslatePrijave),
+      'Nema veze sa serverom. Izmena poslate prijave radi samo uz mrežu, '
+      'jer o poslatoj prijavi koordinator možda već odlučuje.',
+    );
+  });
+
+
   test('druga greška (server): samo poruka o grešci, bez objašnjenja o mreži', () {
     const server = GreskaRepozitorijuma('500', vrsta: VrstaKvara.greskaServera);
 

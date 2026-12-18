@@ -26,4 +26,5 @@ abstract final class SamoUzMrezu {
   static const izmenaProfila =
       'Profil se menja samo uz mrežu, jer od proseka i jezika zavise uslovi koje proverava server.';
   static const cuvanjePonude = 'Čuvanje ponude radi samo uz mrežu, jer se sačuvane ponude pamte na nalogu.';
+  static const izmenaPoslatePrijave = 'Izmena poslate prijave radi samo uz mrežu, jer o poslatoj prijavi koordinator možda već odlučuje.';
 }

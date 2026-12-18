@@ -1,0 +1,1 @@
+rootProject.name = "podsetnik_za_rok"

@@ -1,0 +1,38 @@
+name: podsetnik_za_rok
+description: Lokalno obaveštenje pred rok ponude. Android zakazuje obaveštenje (Kotlin); ostale platforme kažu da podsetnik nije dostupan.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.38.0'
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pigeon: 27.3.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: rs.raf.erasmus.podsetnik_za_rok
+        pluginClass: PodsetnikZaRokPlugin
+      ios:
+        dartPluginClass: NepoznatZakazivac
+      macos:
+        dartPluginClass: NepoznatZakazivac
+      windows:
+        dartPluginClass: NepoznatZakazivac
+      linux:
+        dartPluginClass: NepoznatZakazivac
+      web:
+        pluginClass: NepoznatZakazivacWeb
+        fileName: src/nepoznat_zakazivac_web.dart

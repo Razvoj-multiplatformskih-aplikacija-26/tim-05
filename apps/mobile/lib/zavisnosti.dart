@@ -9,6 +9,7 @@ import 'podaci/lokalno/lokalna_baza.dart';
 import 'podaci/lokalno/lokalne_sesije.dart';
 import 'podaci/lokalno/lokalni_izvor_pregleda.dart';
 import 'podaci/prazna_baza.dart';
+import 'podaci/podsetnici_uredjaja.dart';
 
 final class ZavisnostiAplikacije {
   ZavisnostiAplikacije({
@@ -18,6 +19,7 @@ final class ZavisnostiAplikacije {
     required StudentRepository studenti,
     required SesijaRepository sesije,
     IzvorPregleda? izvor,
+    PodsetniciZaRok? podsetnici,
     this.osvezavanje,
     this.laznaBaza,
     this.lazneSesije,
@@ -33,6 +35,11 @@ final class ZavisnostiAplikacije {
        obrisiPrijavu = ObrisiPrijavu(ponude: ponude, prijave: prijave),
        promeniSacuvanu = PromeniSacuvanu(studenti: studenti),
        sacuvajProfil = SacuvajProfil(studenti: studenti),
+       zakaziPodsetnik = ZakaziPodsetnik(
+         podsetnici: podsetnici ?? PodsetniciUredjaja(),
+         sat: sat,
+         zaProbu: _podsetnikOdmah ? Duration.zero : null,
+       ),
        prijaviSe = PrijaviSe(sesije: sesije),
        obnoviSesiju = ObnoviSesiju(sesije: sesije),
        odjaviSe = OdjaviSe(sesije: sesije),
@@ -66,7 +73,12 @@ final class ZavisnostiAplikacije {
     );
   }
 
-  factory ZavisnostiAplikacije.lazne({Sat sat = const SistemskiSat(), Duration? kasnjenje, bool prijavljen = true}) {
+  factory ZavisnostiAplikacije.lazne({
+    Sat sat = const SistemskiSat(),
+    Duration? kasnjenje,
+    bool prijavljen = true,
+    PodsetniciZaRok? podsetnici,
+  }) {
     final baza = kasnjenje == null ? LaznaBaza() : LaznaBaza(kasnjenje: kasnjenje);
     final sesije = LazneSesije(prijavljen: prijavljen ? pocetniKorisnik : null);
     return ZavisnostiAplikacije(
@@ -75,6 +87,7 @@ final class ZavisnostiAplikacije {
       prijave: baza,
       studenti: baza,
       sesije: sesije,
+      podsetnici: podsetnici,
       laznaBaza: baza,
       lazneSesije: sesije,
     );
@@ -107,6 +120,10 @@ final class ZavisnostiAplikacije {
   final ObrisiPrijavu obrisiPrijavu;
   final PromeniSacuvanu promeniSacuvanu;
   final SacuvajProfil sacuvajProfil;
+  
+  final ZakaziPodsetnik zakaziPodsetnik;
+
+  static const _podsetnikOdmah = bool.fromEnvironment('PODSETNIK_ODMAH');
 
   final PrijaviSe prijaviSe;
   final ObnoviSesiju obnoviSesiju;

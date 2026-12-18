@@ -5,3 +5,4 @@ export 'src/ponude/ponude_bloc.dart';
 export 'src/prijavljivanje/prijavljivanje_bloc.dart';
 export 'src/profil/profil_bloc.dart';
 export 'src/sesija/sesija_bloc.dart';
+export 'src/podsetnik/podsetnik_bloc.dart';

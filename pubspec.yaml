@@ -16,6 +16,7 @@ workspace:
   - packages/api_contract
   - packages/api_mapping
   - packages/api_client
+  - plugins/podsetnik_za_rok
 
 
 dev_dependencies:

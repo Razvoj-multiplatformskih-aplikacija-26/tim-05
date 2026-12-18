@@ -35,10 +35,31 @@ class PonudaEkran extends StatelessWidget {
     context.read<PonudeBloc>().add(const ObavestenjePonudaProcitano());
   }
 
+  static String? porukaPodsetnika(PodsetnikStanje stanje) => switch (stanje) {
+    PodsetnikZavrsen(ishod: IshodPodsetnika.zakazan, :final kada?) =>
+      'Podsetnik je zakazan za ${formatKratakDatum(kada.toLocal())} u ${formatVreme(kada)}.',
+    PodsetnikZavrsen(ishod: IshodPodsetnika.dozvolaOdbijena) =>
+      'Podsetnik nije zakazan: obaveštenja nisu dozvoljena. Dozvolite ih u podešavanjima telefona.',
+    PodsetnikZavrsen(ishod: IshodPodsetnika.nijePodrzano || IshodPodsetnika.nepoznato) =>
+      'Podsetnik nije dostupan na ovom uređaju.',
+    PodsetnikNeuspeo() => 'Podsetnik nije zakazan. Pokušajte ponovo.',
+    _ => null,
+  };
+
+  void _javiPodsetnik(BuildContext context, PodsetnikStanje stanje) {
+    final poruka = porukaPodsetnika(stanje);
+    if (poruka != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(poruka)));
+  }
+
   @override
   Widget build(BuildContext context) {
+    return BlocListener<PodsetnikBloc, PodsetnikStanje>(listener: _javiPodsetnik, child: _sadrzaj(context));
+  }
+
+  Widget _sadrzaj(BuildContext context) {
     final bloc = context.read<PonudeBloc>();
     return BlocConsumer<PonudeBloc, PonudeStanje>(
+
       listenWhen: _imaPoruku,
       listener: _reaguj,
       builder: (context, stanje) => switch (stanje) {
@@ -203,6 +224,7 @@ class _Ponuda extends StatelessWidget {
                   'Objavio koordinator · ${univerzitet.naziv} · ${formatDatum(ponuda.objavljena)}',
                   style: tekst.bodySmall?.copyWith(color: Boje.sporedniTekst, fontSize: 12),
                 ),
+                _DugmePodsetnika(ponuda: ponuda, univerzitet: univerzitet),
                 if (postojeca == null && razlogOdbijanja != null) ...[
                   const SizedBox(height: 16),
                   Container(
@@ -419,6 +441,33 @@ class _DugmeSaNatpisom extends StatelessWidget {
           child: Icon(ikona, size: 30),
         ),
       ],
+    );
+  }
+}
+
+
+class _DugmePodsetnika extends StatelessWidget {
+  const _DugmePodsetnika({required this.ponuda, required this.univerzitet});
+
+  final Ponuda ponuda;
+  final Univerzitet univerzitet;
+
+  @override
+  Widget build(BuildContext context) {
+    final podsetnik = context.watch<PodsetnikBloc>();
+    if (!podsetnik.nudiZa(ponuda)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: podsetnik.state is PodsetnikZakazuje
+              ? null
+              : () => podsetnik.add(PodsetnikZatrazen(ponuda, univerzitet)),
+          icon: const Icon(Icons.notifications_active_outlined),
+          label: const Text('Podseti me dan pre roka'),
+        ),
+      ),
     );
   }
 }

@@ -48,7 +48,10 @@ GoRoute _mojaPrijava(GlobalKey<NavigatorState> korenski, String putanja, String 
 GoRoute _ponuda(GlobalKey<NavigatorState> korenski, String putanja) => GoRoute(
   path: putanja,
   parentNavigatorKey: korenski,
-  builder: (context, state) => PonudaEkran(idPonude: IdPonude(state.pathParameters['id']!)),
+  builder: (context, state) => BlocProvider(
+    create: (context) => PodsetnikBloc(zakaziPodsetnik: context.read<ZavisnostiAplikacije>().zakaziPodsetnik),
+    child: PonudaEkran(idPonude: IdPonude(state.pathParameters['id']!)),
+  ),
   routes: [
     GoRoute(
       path: 'prijava',
