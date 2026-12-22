@@ -37,8 +37,8 @@ zahtev() {
   zaglavlja=$(mktemp)
   local argumenti=(-s -D "$zaglavlja" -X "$metod" "$API$putanja" -H "Authorization: Bearer $tok")
   [[ "$kljuc" != "-" ]] && argumenti+=(-H "Idempotency-Key: $kljuc")
-  [[ -n "$telo" ]] && argumenti+=(-H 'Content-Type: application/json' -d "$telo")
-  TELO=$(curl "${argumenti[@]}")
+  [[ -n "$telo" ]] && argumenti+=(-H 'Content-Type: application/json' --data-binary @-)
+  TELO=$(printf '%s' "$telo" | curl "${argumenti[@]}")
   STATUS=$(head -1 "$zaglavlja" | awk '{print $2}')
   PONOVLJEN=$(grep -i '^idempotent-replayed:' "$zaglavlja" | tr -d '\r' | awk '{print $2}')
   rm -f "$zaglavlja"
